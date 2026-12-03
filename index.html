@@ -1371,8 +1371,8 @@
     // =========================================================================
     // KONFIGURASI DEFAULT (OPSIONAL: ISI DI SINI JIKA DI-HOST DI GITHUB PAGES)
     // =========================================================================
-    const DEFAULT_SUPABASE_URL = "https://xfwvbzrprfawzfoffxgl.supabase.co";
-    const DEFAULT_SUPABASE_KEY = "sb_publishable_NrranrfiPqnLs3j6Jp_cYg_tOb0AH29";
+    const DEFAULT_SUPABASE_URL = "";
+    const DEFAULT_SUPABASE_KEY = "";
     const ADMIN_PIN = "123123";        // PIN Operator: hanya Menu 3 (Upload) & 3B (Pengecualian IDPEL)
     const SUPER_ADMIN_PIN = "998877";  // PIN Khusus Super Admin: akses penuh (Menu 1, 2A, 2B, 3, 3B, 4, 5)
     const PAGE_SIZE = 50;
@@ -3061,6 +3061,46 @@
       }
     }
 
+    // Otomatis mendeteksi baris header tabel (melewati kop surat / judul laporan PLN di baris atas)
+    function detectHeaderRowIndex(matrix) {
+      const maxScan = Math.min(matrix.length, 35);
+      const idTokens = ["idpel", "id_pel", "idpelanggan", "id pelanggan"];
+      const kokedTokens = ["koked", "rbm", "koderbm", "kode_rbm"];
+      const otherTokens = ["tgltransaksi", "tgl_transaksi", "rptagihan", "rptag", "tagihan", "petugas", "koordinator", "supervisor", "spv", "lembar", "daya", "tarif", "trf"];
+
+      let bestIdx = 0;
+      let bestScore = -1;
+
+      for (let i = 0; i < maxScan; i++) {
+        const row = matrix[i];
+        if (!Array.isArray(row)) continue;
+        const cells = row
+          .map(c => String(c ?? "").trim().toLowerCase().replace(/\s+/g, " "))
+          .filter(Boolean);
+        if (cells.length < 2) continue;
+
+        let hasKeyCol = false;
+        let score = 0;
+        for (const c of cells) {
+          const compact = c.replace(/[\s_.-]/g, "");
+          if (idTokens.includes(c) || idTokens.includes(compact)) {
+            hasKeyCol = true;
+            score += 10;
+          } else if (kokedTokens.includes(c) || kokedTokens.includes(compact)) {
+            hasKeyCol = true;
+            score += 8;
+          } else if (otherTokens.some(t => c === t || compact === t.replace(/_/g, ""))) {
+            score += 2;
+          }
+        }
+        if (hasKeyCol && score > bestScore) {
+          bestScore = score;
+          bestIdx = i;
+        }
+      }
+      return bestIdx;
+    }
+
     async function readSheetFile(fileInputId) {
       const inp = document.getElementById(fileInputId);
       if (!inp.files || !inp.files[0]) throw new Error("Pilih file Excel/CSV terlebih dahulu.");
@@ -3070,16 +3110,59 @@
       const wb = XLSX.read(buf, { type: "array", raw: true });
       const sheetName = wb.SheetNames[0];
       const ws = wb.Sheets[sheetName];
-      const rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
-      adminLog(`Terbaca ${fmtNum(rows.length)} baris dari sheet "${sheetName}".`);
+      const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+      if (!matrix || matrix.length === 0) {
+        adminLog(`Terbaca 0 baris dari sheet "${sheetName}".`);
+        return { rows: [], fileName: file.name };
+      }
+
+      const headerIdx = detectHeaderRowIndex(matrix);
+      if (headerIdx > 0) {
+        adminLog(`Header kolom terdeteksi otomatis di baris ke-${headerIdx + 1} (kop/judul di baris 1–${headerIdx} otomatis dilewati).`);
+      }
+
+      const rawHeaders = matrix[headerIdx] || [];
+      const usedNames = new Map();
+      const headers = rawHeaders.map((h, idx) => {
+        let base = String(h ?? "").trim();
+        if (!base) base = `__EMPTY_${idx}`;
+        const cnt = usedNames.get(base) || 0;
+        usedNames.set(base, cnt + 1);
+        return cnt === 0 ? base : `${base}_${cnt}`;
+      });
+
+      const rows = [];
+      for (let r = headerIdx + 1; r < matrix.length; r++) {
+        const line = matrix[r];
+        if (!Array.isArray(line)) continue;
+        let hasData = false;
+        const obj = {};
+        for (let c = 0; c < headers.length; c++) {
+          const val = c < line.length ? line[c] : "";
+          if (val !== "" && val !== null && val !== undefined) hasData = true;
+          obj[headers[c]] = val;
+        }
+        if (hasData) rows.push(obj);
+      }
+
+      adminLog(`Terbaca ${fmtNum(rows.length)} baris data dari sheet "${sheetName}".`);
       return { rows, fileName: file.name };
     }
 
     function findColKey(rowObj, candidates) {
       const keys = Object.keys(rowObj || {});
       const lowerMap = {};
-      keys.forEach(k => lowerMap[k.trim().toLowerCase()] = k);
-      for (const c of candidates) if (lowerMap[c]) return lowerMap[c];
+      const compactMap = {};
+      keys.forEach(k => {
+        const lk = k.trim().toLowerCase();
+        lowerMap[lk] = k;
+        compactMap[lk.replace(/[\s_.-]/g, "")] = k;
+      });
+      for (const c of candidates) {
+        if (lowerMap[c]) return lowerMap[c];
+        const cc = c.replace(/[\s_.-]/g, "");
+        if (compactMap[cc]) return compactMap[cc];
+      }
       for (const c of candidates) {
         for (const lk of Object.keys(lowerMap)) if (lk.includes(c)) return lowerMap[lk];
       }
@@ -3116,7 +3199,7 @@
         const mapDedup = new Map();
         for (const r of rows) {
           const idpel = cleanIdStr(r[kId]);
-          if (!idpel) continue;
+          if (!idpel || !/\d{6,}/.test(idpel)) continue;
           const tagihan = cleanInt(r[kTag], 0);
           const status_lunas = kSt ? cleanInt(r[kSt], defLunas) : defLunas;
           const rowUnit = (kUnit ? cleanIdStr(r[kUnit]).toUpperCase() : "") || defUnit;
@@ -3199,7 +3282,7 @@
         let rawCount = 0;
         for (const r of rows) {
           const idpel = cleanIdStr(r[kId]);
-          if (!idpel) continue;
+          if (!idpel || !/\d{6,}/.test(idpel)) continue;
           rawCount++;
           const rowRp = kRp ? cleanInt(r[kRp], 0) : 0;
           const rowLbr = modeLbr === "kolom"
@@ -3467,7 +3550,7 @@
         let maxDetectedDay = 0;
         for (const r of rows) {
           const idpel = cleanIdStr(r[kId]);
-          if (!idpel) continue;
+          if (!idpel || !/\d{6,}/.test(idpel)) continue;
           rawCount++;
           const korVal = kKor ? cleanInt(r[kKor], 0) : 0;
           const rowDay = (kTgl ? extractDayFromDateVal(r[kTgl]) : 0) || fileDayFallback;
@@ -4329,7 +4412,7 @@
         for (const r of rows) {
           const idpel = cleanIdStr(r[kId]);
           const petugas = String(r[kPtg] || "").trim();
-          if (!idpel || !petugas) continue;
+          if (!idpel || !/\d{6,}/.test(idpel) || !petugas) continue;
           mapDedup.set(idpel, {
             unit: kUnit ? cleanIdStr(r[kUnit]).toUpperCase() : "",
             idpel,
