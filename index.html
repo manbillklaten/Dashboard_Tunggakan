@@ -1188,37 +1188,57 @@
 
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <!-- Input Manual 1 IDPEL -->
-            <div class="border border-purple-200 rounded-xl p-3.5 bg-purple-50/50 space-y-2 text-xs">
-              <div class="font-bold text-purple-900 uppercase">Tambah / Edit 1 IDPEL Manual</div>
+            <div class="border border-purple-200 rounded-xl p-3.5 bg-purple-50/50 space-y-2.5 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-1">
+                <div class="font-bold text-purple-900 uppercase">Tambah / Edit 1 IDPEL Manual</div>
+                <span class="text-[10px] text-purple-700">Pilih Unit &rarr; klik Petugas (Koord &amp; SPV otomatis terisi)</span>
+              </div>
               <div class="grid grid-cols-2 gap-2">
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">IDPEL (12 Digit)*</label>
-                  <input id="excIdpel" type="text" placeholder="524040100001" class="w-full border border-slate-300 rounded px-2 py-1 mono font-bold bg-white" />
+                  <input id="excIdpel" type="text" placeholder="524040100001" class="w-full border border-slate-300 rounded px-2 py-1.5 mono font-bold bg-white" />
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Kode Unit (Misal: 52405)</label>
-                  <input id="excUnit" type="text" placeholder="52405" class="w-full border border-indigo-300 rounded px-2 py-1 mono font-bold bg-white uppercase" />
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Kode Unit</label>
+                  <select id="excUnit" onchange="onExcUnitChange()" class="w-full border border-indigo-300 rounded px-2 py-1.5 mono font-bold bg-white text-indigo-950">
+                    <option value="">-- Semua Unit --</option>
+                  </select>
+                  <input id="excUnitCustom" type="text" placeholder="Ketik Kode Unit (misal: 52405)" class="hidden mt-1 w-full border border-indigo-300 rounded px-2 py-1 mono font-bold bg-white uppercase" />
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Petugas / Pelaksana*</label>
-                  <input id="excPetugas" type="text" placeholder="Misal: ABDULRAHMAN" class="w-full border border-slate-300 rounded px-2 py-1 bg-white" />
+                  <select id="excPetugas" onchange="onExcPetugasChange()" class="w-full border border-purple-300 rounded px-2 py-1.5 font-semibold bg-white text-slate-900">
+                    <option value="">-- Pilih Petugas --</option>
+                  </select>
+                  <input id="excPetugasCustom" type="text" placeholder="Ketik nama Petugas baru..." class="hidden mt-1 w-full border border-purple-300 rounded px-2 py-1 bg-white" />
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Koordinator</label>
-                  <input id="excKoor" type="text" placeholder="Misal: AGUS TURAHYA" class="w-full border border-slate-300 rounded px-2 py-1 bg-white" />
+                  <select id="excKoor" onchange="onExcKoorChange()" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white text-slate-800">
+                    <option value="">-- Semua / Pilih Koordinator --</option>
+                  </select>
+                  <input id="excKoorCustom" type="text" placeholder="Ketik nama Koordinator baru..." class="hidden mt-1 w-full border border-slate-300 rounded px-2 py-1 bg-white" />
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Supervisor (SPV)</label>
-                  <input id="excSpv" type="text" placeholder="Misal: HERI ISDIANTO" class="w-full border border-slate-300 rounded px-2 py-1 bg-white" />
+                  <select id="excSpv" onchange="onExcSpvChange()" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white text-slate-800">
+                    <option value="">-- Pilih Supervisor --</option>
+                  </select>
+                  <input id="excSpvCustom" type="text" placeholder="Ketik nama Supervisor baru..." class="hidden mt-1 w-full border border-slate-300 rounded px-2 py-1 bg-white" />
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Keterangan (Opsional)</label>
-                  <input id="excKet" type="text" placeholder="Koked PLN / 52404 masuk Tulung" class="w-full border border-slate-300 rounded px-2 py-1 bg-white" />
+                  <input id="excKet" type="text" placeholder="Koked PLN / 52404 masuk Tulung" class="w-full border border-slate-300 rounded px-2 py-1.5 bg-white" />
                 </div>
               </div>
-              <button onclick="saveSinglePengecualianIdpel()" class="bg-purple-700 hover:bg-purple-800 text-white font-semibold px-3.5 py-1.5 rounded-lg">
-                Simpan &amp; Terapkan IDPEL Ini
-              </button>
+              <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                <button onclick="saveSinglePengecualianIdpel()" class="bg-purple-700 hover:bg-purple-800 text-white font-semibold px-3.5 py-1.5 rounded-lg">
+                  Simpan &amp; Terapkan IDPEL Ini
+                </button>
+                <button onclick="resetExcForm()" type="button" class="bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold px-3 py-1.5 rounded-lg">
+                  Reset Form
+                </button>
+              </div>
             </div>
 
             <!-- Upload Massal Excel/CSV -->
@@ -1250,7 +1270,7 @@
                   <th class="px-2.5 py-2">Koordinator</th>
                   <th class="px-2.5 py-2">Supervisor (SPV)</th>
                   <th class="px-2.5 py-2">Keterangan</th>
-                  <th class="px-2.5 py-2 text-center w-20">Hapus</th>
+                  <th class="px-2.5 py-2 text-center w-24">Aksi</th>
                 </tr>
               </thead>
               <tbody id="tbodyExcIdpel" class="divide-y divide-slate-200">
@@ -1418,6 +1438,7 @@
       rbTotal: 0,
       rbLastRows: [],
       excIdpelRows: [],
+      masterPetugasRows: [],
       saldoAwalMode: "koordinator"
     };
 
@@ -1662,6 +1683,15 @@
         } catch (uErr) {
           state.unitTargetTableReady = false;
           console.warn("master_target_unit belum dibuat di Supabase:", uErr.message);
+        }
+
+        // Ambil daftar master_petugas agar dropdown Petugas/Koordinator/SPV per Unit di Menu 3B selalu lengkap
+        state.masterPetugasRows = [];
+        try {
+          const mpRes = await sbFetch("/rest/v1/master_petugas?select=unit,petugas,koordinator,spv&limit=5000");
+          state.masterPetugasRows = mpRes.data || [];
+        } catch (mpErr) {
+          console.warn("Gagal memuat master_petugas:", mpErr.message);
         }
 
         if (pRes.data && pRes.data.length > 0) {
@@ -2547,6 +2577,8 @@
       fillSel("rbSpv", spvsRawAll, "All SPV");
       fillSel("detKoor", koorsAll, "Semua Koordinator");
       fillSel("detPtg", ptgsAll, "Semua Petugas");
+
+      populateExcDropdowns();
     }
 
     function onFilterPtgSpvChange() {
@@ -3956,14 +3988,258 @@
     // =========================================================================
     // MENU ADMIN 3B: PEMBAGIAN PETUGAS KHUSUS IDPEL TERTENTU (OVERRIDE)
     // =========================================================================
-    function quickAssignIdpel(idpel, petugas, koor, spv, unit = "") {
+    const EXC_MANUAL_VAL = "__MANUAL__";
+
+    function isBlankOrPlaceholderLabel(val) {
+      const s = String(val || "").trim().toUpperCase();
+      return !s || s === "TANPA UNIT" || s === "TANPA SPV" || s === "TANPA KOORD" || s === "TANPA PETUGAS";
+    }
+
+    // Gabungkan daftar Unit, Petugas, Koordinator, SPV dari master_petugas & rekap_dashboard
+    function getExcOfficerDirectory() {
+      const map = new Map();
+      const addRec = (unit, petugas, koordinator, spv) => {
+        const u = isBlankOrPlaceholderLabel(unit) ? "" : String(unit).trim().toUpperCase();
+        const p = isBlankOrPlaceholderLabel(petugas) ? "" : String(petugas).trim();
+        const k = isBlankOrPlaceholderLabel(koordinator) ? "" : String(koordinator).trim();
+        const s = isBlankOrPlaceholderLabel(spv) ? "" : String(spv).trim();
+        if (!u && !p && !k && !s) return;
+        const key = `${u}||${p.toUpperCase()}||${k.toUpperCase()}||${s.toUpperCase()}`;
+        if (!map.has(key)) {
+          map.set(key, { unit: u, petugas: p, koordinator: k, spv: s });
+        }
+      };
+
+      for (const r of (state.masterPetugasRows || [])) {
+        addRec(r.unit, r.petugas, r.koordinator, r.spv);
+      }
+      for (const r of (state.rekapRows || [])) {
+        addRec(r.unit, r.petugas, r.koordinator, r.raw_spv || r.spv);
+      }
+      return Array.from(map.values());
+    }
+
+    function getExcFieldVal(selId, customId) {
+      const sel = document.getElementById(selId);
+      if (!sel) return "";
+      if (sel.value === EXC_MANUAL_VAL) {
+        return (document.getElementById(customId)?.value || "").trim();
+      }
+      return (sel.value || "").trim();
+    }
+
+    function toggleExcCustomInput(selId, customId) {
+      const sel = document.getElementById(selId);
+      const inp = document.getElementById(customId);
+      if (!sel || !inp) return;
+      const isManual = sel.value === EXC_MANUAL_VAL;
+      inp.classList.toggle("hidden", !isManual);
+      if (isManual) inp.focus();
+    }
+
+    function setExcSelectValue(selId, customId, val) {
+      const sel = document.getElementById(selId);
+      const inp = document.getElementById(customId);
+      if (!sel || !inp) return;
+      const clean = isBlankOrPlaceholderLabel(val) ? "" : String(val).trim();
+      if (!clean) {
+        sel.value = "";
+        inp.value = "";
+        inp.classList.add("hidden");
+        return;
+      }
+      const opts = Array.from(sel.options).map(o => o.value);
+      if (opts.includes(clean)) {
+        sel.value = clean;
+        inp.value = "";
+        inp.classList.add("hidden");
+      } else {
+        // Cari kecocokan case-insensitive dulu
+        const match = opts.find(o => o.toUpperCase() === clean.toUpperCase());
+        if (match) {
+          sel.value = match;
+          inp.value = "";
+          inp.classList.add("hidden");
+        } else {
+          sel.value = EXC_MANUAL_VAL;
+          inp.value = clean;
+          inp.classList.remove("hidden");
+        }
+      }
+    }
+
+    function populateExcDropdowns(keepSelection = true) {
+      const dir = getExcOfficerDirectory();
+      const prevUnit = keepSelection ? getExcFieldVal("excUnit", "excUnitCustom") : "";
+      const prevKoor = keepSelection ? getExcFieldVal("excKoor", "excKoorCustom") : "";
+      const prevPtg = keepSelection ? getExcFieldVal("excPetugas", "excPetugasCustom") : "";
+      const prevSpv = keepSelection ? getExcFieldVal("excSpv", "excSpvCustom") : "";
+
+      const units = [...new Set(dir.map(r => r.unit).filter(Boolean))].sort();
+      const elUnit = document.getElementById("excUnit");
+      if (!elUnit) return;
+      elUnit.innerHTML = `<option value="">-- Semua Unit --</option>`
+        + units.map(u => `<option value="${escHtml(u)}">${escHtml(u)}</option>`).join("")
+        + `<option value="${EXC_MANUAL_VAL}">+ Ketik Unit Manual...</option>`;
+
+      setExcSelectValue("excUnit", "excUnitCustom", prevUnit);
+      refreshExcSubDropdowns({ keepKoor: prevKoor, keepPtg: prevPtg, keepSpv: prevSpv });
+    }
+
+    function refreshExcSubDropdowns({ keepKoor = "", keepPtg = "", keepSpv = "", filterByKoor = false } = {}) {
+      const dir = getExcOfficerDirectory();
+      const unitVal = getExcFieldVal("excUnit", "excUnitCustom").toUpperCase();
+      const inUnit = unitVal ? dir.filter(r => r.unit === unitVal) : dir;
+
+      // 1. Daftar Koordinator pada unit terpilih (pisahkan PLN ke bagian akhir)
+      const koorsRaw = [...new Set(inUnit.map(r => r.koordinator).filter(Boolean))];
+      const koors = koorsRaw.filter(x => x.toUpperCase() !== "PLN").sort();
+      if (koorsRaw.some(x => x.toUpperCase() === "PLN")) koors.push("PLN");
+
+      const elKoor = document.getElementById("excKoor");
+      elKoor.innerHTML = `<option value="">-- Semua / Pilih Koordinator --</option>`
+        + koors.map(k => `<option value="${escHtml(k)}">${escHtml(k)}</option>`).join("")
+        + `<option value="${EXC_MANUAL_VAL}">+ Ketik Koordinator Manual...</option>`;
+      setExcSelectValue("excKoor", "excKoorCustom", keepKoor);
+
+      const activeKoor = filterByKoor ? getExcFieldVal("excKoor", "excKoorCustom") : "";
+
+      // 2. Daftar Petugas pada unit terpilih (jika user klik Koordinator, saring sesuai Koordinator tsb)
+      const ptgSource = activeKoor
+        ? inUnit.filter(r => r.koordinator.toUpperCase() === activeKoor.toUpperCase())
+        : inUnit;
+
+      // Deduplikasi nama petugas, simpan info koordinator untuk label yang jelas
+      const ptgMap = new Map();
+      for (const r of ptgSource) {
+        if (!r.petugas) continue;
+        const pKey = r.petugas.toUpperCase();
+        if (!ptgMap.has(pKey) || (!ptgMap.get(pKey).koordinator && r.koordinator)) {
+          ptgMap.set(pKey, r);
+        }
+      }
+      const ptgList = Array.from(ptgMap.values())
+        .filter(x => x.petugas.toUpperCase() !== "PLN")
+        .sort((a, b) => a.petugas.localeCompare(b.petugas));
+
+      const elPtg = document.getElementById("excPetugas");
+      elPtg.innerHTML = `<option value="">-- Pilih Petugas (${ptgList.length} petugas) --</option>`
+        + ptgList.map(r => {
+            const extra = [];
+            if (!activeKoor && r.koordinator) extra.push(r.koordinator);
+            if (!unitVal && r.unit) extra.push(r.unit);
+            const lbl = extra.length > 0 ? `${r.petugas} (${extra.join(" • ")})` : r.petugas;
+            return `<option value="${escHtml(r.petugas)}">${escHtml(lbl)}</option>`;
+          }).join("")
+        + `<option value="PLN">PLN (Pelanggan Khusus PLN)</option>`
+        + `<option value="${EXC_MANUAL_VAL}">+ Ketik Petugas Manual...</option>`;
+      setExcSelectValue("excPetugas", "excPetugasCustom", keepPtg);
+
+      // 3. Daftar Supervisor pada unit terpilih
+      const spvs = [...new Set(inUnit.map(r => r.spv).filter(Boolean))].sort();
+      const elSpv = document.getElementById("excSpv");
+      elSpv.innerHTML = `<option value="">-- Pilih Supervisor --</option>`
+        + spvs.map(s => `<option value="${escHtml(s)}">${escHtml(s)}</option>`).join("")
+        + `<option value="${EXC_MANUAL_VAL}">+ Ketik Supervisor Manual...</option>`;
+
+      // Jika unit terpilih hanya punya 1 SPV dan belum ada SPV dipilih, otomatis pilih SPV tersebut!
+      const spvToSet = keepSpv || (unitVal && spvs.length === 1 ? spvs[0] : "");
+      setExcSelectValue("excSpv", "excSpvCustom", spvToSet);
+    }
+
+    function onExcUnitChange() {
+      toggleExcCustomInput("excUnit", "excUnitCustom");
+      refreshExcSubDropdowns({ keepKoor: "", keepPtg: "", keepSpv: "" });
+    }
+
+    function onExcKoorChange() {
+      toggleExcCustomInput("excKoor", "excKoorCustom");
+      const selKoor = document.getElementById("excKoor").value;
+      if (selKoor === EXC_MANUAL_VAL) return;
+
+      const unitVal = getExcFieldVal("excUnit", "excUnitCustom").toUpperCase();
+      const dir = getExcOfficerDirectory();
+      const matches = dir.filter(r =>
+        (!unitVal || r.unit === unitVal)
+        && selKoor
+        && r.koordinator.toUpperCase() === selKoor.toUpperCase()
+      );
+
+      // Auto-isi SPV (dan Unit jika masih kosong) dari Koordinator yang dipilih
+      const spvMatch = matches.find(r => r.spv)?.spv || getExcFieldVal("excSpv", "excSpvCustom");
+      if (!unitVal && matches.length > 0 && matches[0].unit) {
+        setExcSelectValue("excUnit", "excUnitCustom", matches[0].unit);
+      }
+      refreshExcSubDropdowns({
+        keepKoor: selKoor,
+        keepPtg: "",
+        keepSpv: spvMatch,
+        filterByKoor: Boolean(selKoor)
+      });
+    }
+
+    function onExcPetugasChange() {
+      toggleExcCustomInput("excPetugas", "excPetugasCustom");
+      const selPtg = document.getElementById("excPetugas").value;
+      if (!selPtg || selPtg === EXC_MANUAL_VAL) return;
+
+      if (selPtg.toUpperCase() === "PLN") {
+        setExcSelectValue("excKoor", "excKoorCustom", "PLN");
+        return;
+      }
+
+      const unitVal = getExcFieldVal("excUnit", "excUnitCustom").toUpperCase();
+      const koorVal = getExcFieldVal("excKoor", "excKoorCustom");
+      const dir = getExcOfficerDirectory();
+
+      // Cari kecocokan paling tepat untuk mengisi Unit, Koordinator, dan Supervisor otomatis
+      let rec = dir.find(r =>
+        r.petugas.toUpperCase() === selPtg.toUpperCase()
+        && (!unitVal || r.unit === unitVal)
+        && (!koorVal || r.koordinator.toUpperCase() === koorVal.toUpperCase())
+      ) || dir.find(r =>
+        r.petugas.toUpperCase() === selPtg.toUpperCase()
+        && (!unitVal || r.unit === unitVal)
+      ) || dir.find(r => r.petugas.toUpperCase() === selPtg.toUpperCase());
+
+      if (rec) {
+        if (!unitVal && rec.unit) {
+          setExcSelectValue("excUnit", "excUnitCustom", rec.unit);
+          refreshExcSubDropdowns({ keepKoor: rec.koordinator, keepPtg: rec.petugas, keepSpv: rec.spv });
+        } else {
+          if (rec.koordinator) setExcSelectValue("excKoor", "excKoorCustom", rec.koordinator);
+          if (rec.spv) setExcSelectValue("excSpv", "excSpvCustom", rec.spv);
+        }
+      }
+    }
+
+    function onExcSpvChange() {
+      toggleExcCustomInput("excSpv", "excSpvCustom");
+    }
+
+    function resetExcForm() {
+      document.getElementById("excIdpel").value = "";
+      document.getElementById("excKet").value = "";
+      populateExcDropdowns(false);
+    }
+
+    function quickAssignIdpel(idpel, petugas, koor, spv, unit = "", ket = "Pengecualian IDPEL (<= 33.000 VA)") {
       switchTab("admin");
       document.getElementById("excIdpel").value = idpel || "";
-      document.getElementById("excUnit").value = unit || "";
-      document.getElementById("excPetugas").value = petugas || "";
-      document.getElementById("excKoor").value = koor || "";
-      document.getElementById("excSpv").value = spv || "";
-      document.getElementById("excKet").value = "Pengecualian IDPEL (<= 33.000 VA)";
+      document.getElementById("excKet").value = ket || "";
+
+      populateExcDropdowns(false);
+      const cleanUnit = isBlankOrPlaceholderLabel(unit) ? "" : String(unit).trim().toUpperCase();
+      const cleanPtg = isBlankOrPlaceholderLabel(petugas) ? "" : String(petugas).trim();
+      const cleanKoor = isBlankOrPlaceholderLabel(koor) ? "" : String(koor).trim();
+      const cleanSpv = isBlankOrPlaceholderLabel(spv) ? "" : String(spv).trim();
+
+      setExcSelectValue("excUnit", "excUnitCustom", cleanUnit);
+      // Jika saat ini petugasnya masih kosong atau PLN, biarkan dropdown Petugas & Koordinator siap dipilih dari daftar unit tsb
+      const prePtg = (cleanPtg && cleanPtg.toUpperCase() !== "PLN") ? cleanPtg : "";
+      const preKoor = (cleanKoor && cleanKoor.toUpperCase() !== "PLN") ? cleanKoor : "";
+      refreshExcSubDropdowns({ keepKoor: preKoor, keepPtg: prePtg, keepSpv: cleanSpv });
+
       if (!state.adminUnlocked) {
         showToast("Masukkan PIN Admin terlebih dahulu untuk menetapkan petugas khusus IDPEL " + idpel, 4000);
       } else {
@@ -3991,7 +4267,8 @@
             <td class="px-2.5 py-1.5">${escHtml(r.koordinator || "-")}</td>
             <td class="px-2.5 py-1.5">${escHtml(r.spv || "-")}</td>
             <td class="px-2.5 py-1.5 text-slate-500">${escHtml(r.keterangan || "-")}</td>
-            <td class="px-2.5 py-1.5 text-center">
+            <td class="px-2.5 py-1.5 text-center whitespace-nowrap space-x-1.5">
+              <button onclick="quickAssignIdpel('${escHtml(r.idpel)}','${escHtml(r.petugas || '')}','${escHtml(r.koordinator || '')}','${escHtml(r.spv || '')}','${escHtml(r.unit || '')}','${escHtml(r.keterangan || '')}')" class="text-indigo-600 hover:text-indigo-800 font-bold text-xs">Edit</button>
               <button onclick="deletePengecualianIdpel('${escHtml(r.idpel)}')" class="text-rose-600 hover:text-rose-800 font-bold text-xs">Hapus</button>
             </td>
           </tr>
@@ -4003,14 +4280,14 @@
 
     async function saveSinglePengecualianIdpel() {
       const idpel = cleanIdStr(document.getElementById("excIdpel").value);
-      const unit = cleanIdStr(document.getElementById("excUnit").value).toUpperCase();
-      const petugas = document.getElementById("excPetugas").value.trim();
-      const koordinator = document.getElementById("excKoor").value.trim();
-      const spv = document.getElementById("excSpv").value.trim();
+      const unit = cleanIdStr(getExcFieldVal("excUnit", "excUnitCustom")).toUpperCase();
+      const petugas = getExcFieldVal("excPetugas", "excPetugasCustom");
+      const koordinator = getExcFieldVal("excKoor", "excKoorCustom");
+      const spv = getExcFieldVal("excSpv", "excSpvCustom");
       const keterangan = document.getElementById("excKet").value.trim();
 
       if (!idpel || !petugas) {
-        alert("IDPEL dan Nama/Kode Petugas wajib diisi.");
+        alert("IDPEL dan Nama/Kode Petugas wajib dipilih atau diisi.");
         return;
       }
       try {
