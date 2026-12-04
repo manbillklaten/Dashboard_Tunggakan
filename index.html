@@ -6,6 +6,7 @@
   <title>Executive Command Center – Pengendalian Tunggakan ULP Klaten (PLN Services)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <style>
     :root {
       --bg-main: #f1f5f9;
@@ -29,6 +30,74 @@
     .spinner {
       width: 18px; height: 18px; border: 2.5px solid #cbd5e1; border-top-color: #0f172a;
       border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block;
+    }
+    /* TABEL MATRIKS HARIAN ALA INDEX-V7 */
+    .table-rekap-v7 {
+      border-collapse: separate;
+      border-spacing: 0;
+      background: #ffffff;
+      border: 1.5px solid #1e293b;
+      width: 100%;
+    }
+    .table-rekap-v7 thead th {
+      background-color: #1565c0;
+      color: #ffffff;
+      border: 1px solid #1e293b;
+      font-weight: 700;
+      padding: 6px 6px;
+      text-align: center;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    .table-rekap-v7 thead th.th-mint {
+      background-color: #b7dfbf;
+      color: #0f172a;
+    }
+    .table-rekap-v7 thead th.th-green {
+      background-color: #a3d977;
+      color: #0f172a;
+    }
+    .table-rekap-v7 td {
+      vertical-align: middle;
+      text-align: center;
+      white-space: nowrap;
+      border: 1px solid #334155;
+      padding: 4px 6px;
+      line-height: 1.25;
+    }
+    .table-rekap-v7 tr.v7-clickable {
+      cursor: pointer;
+    }
+    .table-rekap-v7 tr.v7-clickable:hover td {
+      filter: brightness(0.93);
+    }
+    .freeze-col-v7 {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      box-shadow: 2px 0 5px rgba(0, 0, 0, 0.08);
+    }
+    .rekap-v7-wrap {
+      max-height: 76vh;
+      overflow: auto;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+    .legend-indikator-v7 {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .legend-pill-v7 {
+      padding: 2px 8px;
+      border-radius: 4px;
+      display: inline-block;
+      border: 1px solid rgba(0, 0, 0, 0.15);
     }
   </style>
 </head>
@@ -87,6 +156,9 @@
         </button>
         <button data-tab="saldoawal" onclick="switchTab('saldoawal')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap hover:bg-slate-100 transition">
           Rekap Saldo Awal
+        </button>
+        <button data-tab="tunggakan" onclick="switchTab('tunggakan')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap hover:bg-slate-100 transition">
+          Rekap Tunggakan
         </button>
         <button data-tab="targetharian" onclick="switchTab('targetharian')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap hover:bg-slate-100 transition">
           Target Harian
@@ -251,31 +323,40 @@
           </div>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <button onclick="openDetailByLembar('1')" class="text-left p-3.5 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100/70 transition">
+          <button onclick="openRekapTunggakan('1')" title="Klik untuk membuka Rekap Tunggakan Lembar 1" class="text-left p-3.5 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100/70 transition">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-amber-800 uppercase">Tunggakan Lembar 1</span>
               <span id="badgeLbr1Status" class="text-[11px] bg-amber-200 text-amber-900 px-2 py-0.5 rounded font-semibold">Aktif Tgl 21</span>
             </div>
             <div id="kpiLbr1Rp" class="text-lg font-extrabold text-slate-900 mt-1">Rp 0</div>
-            <div id="kpiLbr1Plg" class="text-xs text-amber-900 font-medium mt-0.5">Otomatis muncul mulai Tgl 21</div>
+            <div class="flex items-center justify-between mt-0.5">
+              <span id="kpiLbr1Plg" class="text-xs text-amber-900 font-medium">Otomatis muncul mulai Tgl 21</span>
+              <span class="text-[10px] font-bold text-amber-800">Rekap &rarr;</span>
+            </div>
           </button>
 
-          <button onclick="openDetailByLembar('2')" class="text-left p-3.5 rounded-xl border border-orange-200 bg-orange-50/70 hover:bg-orange-100/70 transition">
+          <button onclick="openRekapTunggakan('2')" title="Klik untuk membuka Rekap Tunggakan Lembar 2" class="text-left p-3.5 rounded-xl border border-orange-200 bg-orange-50/70 hover:bg-orange-100/70 transition">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-orange-800 uppercase">Tunggakan Lembar 2</span>
               <span class="text-[11px] bg-orange-200 text-orange-900 px-2 py-0.5 rounded font-semibold">Prioritas Putus</span>
             </div>
             <div id="kpiLbr2Rp" class="text-lg font-extrabold text-slate-900 mt-1">Rp 0</div>
-            <div id="kpiLbr2Plg" class="text-xs text-orange-900 font-medium mt-0.5">0 pelanggan belum lunas</div>
+            <div class="flex items-center justify-between mt-0.5">
+              <span id="kpiLbr2Plg" class="text-xs text-orange-900 font-medium">0 pelanggan belum lunas</span>
+              <span class="text-[10px] font-bold text-orange-800">Rekap &rarr;</span>
+            </div>
           </button>
 
-          <button onclick="openDetailByLembar('3')" class="text-left p-3.5 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100/70 transition">
+          <button onclick="openRekapTunggakan('3')" title="Klik untuk membuka Rekap Tunggakan Lembar 3+" class="text-left p-3.5 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100/70 transition">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-rose-800 uppercase">Tunggakan Lembar 3+</span>
               <span class="text-[11px] bg-rose-200 text-rose-900 px-2 py-0.5 rounded font-semibold">Kritis / Bongkar</span>
             </div>
             <div id="kpiLbr3Rp" class="text-lg font-extrabold text-slate-900 mt-1">Rp 0</div>
-            <div id="kpiLbr3Plg" class="text-xs text-rose-900 font-medium mt-0.5">0 pelanggan belum lunas</div>
+            <div class="flex items-center justify-between mt-0.5">
+              <span id="kpiLbr3Plg" class="text-xs text-rose-900 font-medium">0 pelanggan belum lunas</span>
+              <span class="text-[10px] font-bold text-rose-800">Rekap &rarr;</span>
+            </div>
           </button>
         </div>
       </div>
@@ -558,6 +639,200 @@
       </div>
     </section>
 
+
+    <!-- ========================================================= -->
+    <!-- TAB 1D: REKAP TUNGGAKAN PER LEMBAR (1, 2, 3+) BERGAYA REKAP -->
+    <!-- ========================================================= -->
+    <section id="sec-tunggakan" class="hidden space-y-5">
+      <!-- HEADER & PILIHAN LEMBAR -->
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 id="rtTitle" class="text-base font-bold text-slate-900">Rekap Tunggakan – Lembar 2</h2>
+          <p id="rtSubtitle" class="text-xs text-slate-500">Rekap tunggakan per Unit / SPV, Koordinator, dan Petugas (klik baris untuk drill-down hingga Detail IDPEL).</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="btnRtLbr1" onclick="setRekapTunggakanLembar('1')" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 transition">Lembar 1</button>
+          <button id="btnRtLbr2" onclick="setRekapTunggakanLembar('2')" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-orange-300 bg-orange-50 text-orange-900 hover:bg-orange-100 transition">Lembar 2</button>
+          <button id="btnRtLbr3" onclick="setRekapTunggakanLembar('3')" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-100 transition">Lembar 3+</button>
+          <button id="btnRtLbrAll" onclick="setRekapTunggakanLembar('all')" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition">Semua Lbr</button>
+          <span class="mx-1 text-slate-300 hidden sm:inline">|</span>
+          <button onclick="openDetailFromTunggakan(document.getElementById('rtFltSpv').value, document.getElementById('rtFltKoor').value, '', state.rekapTunggakanLembar)" class="bg-slate-900 hover:bg-slate-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
+            Lihat Detail IDPEL
+          </button>
+          <button onclick="exportRekapTunggakanCsv()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
+            Export CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- PILIHAN MODE TAMPILAN: KEDUANYA / RINGKASAN / MATRIKS HARIAN ALA V7 -->
+      <div class="bg-white rounded-xl px-4 py-2.5 shadow-sm border border-indigo-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="font-bold text-indigo-950 uppercase mr-1">Tampilan Rekap:</span>
+          <button id="btnRtViewGabungan" onclick="setRekapTunggakanView('gabungan')" class="px-3 py-1 rounded-lg font-bold bg-indigo-700 text-white shadow-sm">Ringkasan + Matriks v7</button>
+          <button id="btnRtViewRingkasan" onclick="setRekapTunggakanView('ringkasan')" class="px-3 py-1 rounded-lg font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Ringkasan 5 Unit Saja</button>
+          <button id="btnRtViewMatriks" onclick="setRekapTunggakanView('matriks')" class="px-3 py-1 rounded-lg font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Matriks Harian (ala v7) Saja</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnCopyGambarMatriks" onclick="copyGambarMatriksV7()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg shadow-sm">
+            📸 Copy Gambar Rekap (v7)
+          </button>
+        </div>
+      </div>
+
+      <!-- BANNER INFO JIKA LEMBAR 1 BELUM AKTIF (< TGL 21) -->
+      <div id="rtBannerLbr1Wait" class="hidden bg-amber-50 border border-amber-300 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
+        <div>
+          <strong>Tunggakan Lembar 1 baru aktif otomatis mulai Tgl 21.</strong> Saat ini tanggal pantauan masih di bawah Tgl 21 sehingga angka Lembar 1 di dashboard masih 0.
+        </div>
+        <button onclick="previewTgl21FromTunggakan()" class="bg-amber-600 hover:bg-amber-700 text-white font-semibold px-3 py-1.5 rounded-lg text-xs shrink-0">
+          Preview Posisi Tgl 21
+        </button>
+      </div>
+
+      <!-- 4 KPI RINGKASAN TUNGGAKAN -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+          <div id="rtKpiLblRp" class="text-xs font-semibold text-slate-500 uppercase">Total Nominal Tunggakan</div>
+          <div id="rtKpiRp" class="text-xl font-extrabold text-rose-700 mt-1">Rp 0</div>
+          <div id="rtKpiPorsiTag" class="text-xs text-slate-500 mt-0.5">0.0% dari total tagihan awal</div>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500 uppercase">Total Pelanggan Menunggak</div>
+          <div id="rtKpiPlg" class="text-xl font-extrabold text-slate-900 mt-1">0 pelanggan</div>
+          <div id="rtKpiPorsiPlg" class="text-xs text-slate-500 mt-0.5">0.0% dari total pelanggan</div>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500 uppercase">Rata-rata Tunggakan / Plg</div>
+          <div id="rtKpiAvg" class="text-xl font-extrabold text-indigo-900 mt-1">Rp 0</div>
+          <div id="rtKpiRincianLbr" class="text-xs text-slate-500 mt-0.5">Lbr 1 / 2 / 3+</div>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500 uppercase">Sebaran Wilayah Menunggak</div>
+          <div id="rtKpiSebaran" class="text-xl font-extrabold text-amber-800 mt-1">0 Unit</div>
+          <div id="rtKpiStruktur" class="text-xs text-slate-500 mt-0.5">0 Koordinator &bull; 0 Petugas</div>
+        </div>
+      </div>
+
+      <!-- WRAPPER RINGKASAN 5 UNIT (REKAP V18) -->
+      <div id="panelRtRingkasanWrap" class="space-y-5">
+      <!-- TABEL 1: REKAP TUNGGAKAN PER UNIT / SPV + BAR CHART VISUAL (SEPERTI INDEX-V7) -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Ringkasan Tunggakan Per Unit / SPV</h3>
+            <p class="text-xs text-slate-500">Klik baris Unit/SPV untuk memfilter rincian Koordinator &amp; Petugas di bawah, atau klik tombol <strong>IDPEL</strong> untuk langsung melihat daftar pelanggannya.</p>
+          </div>
+          <span id="rtBadgeLembar" class="text-xs font-bold px-2.5 py-1 rounded-full bg-orange-100 text-orange-900">Lembar 2</span>
+        </div>
+        <div class="table-wrap">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead class="bg-slate-800 text-white text-[11px] uppercase">
+              <tr>
+                <th class="px-3 py-2.5 text-center w-10">Rank</th>
+                <th class="px-3 py-2.5">Unit / SPV</th>
+                <th class="px-3 py-2.5 text-right">Plg Nunggak</th>
+                <th class="px-3 py-2.5 text-right">Nominal Tunggakan (Rp)</th>
+                <th class="px-3 py-2.5 text-right">Porsi (%)</th>
+                <th class="px-3 py-2.5 text-right">Rata-rata / Plg</th>
+                <th class="px-3 py-2.5 text-right bg-slate-700">Lbr 1 / 2 / 3+ (Plg)</th>
+                <th class="px-3 py-2.5 text-center w-24">Detail</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyRtSpv" class="divide-y divide-slate-200">
+              <tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Belum ada data tunggakan.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- GRAFIK PROGRES VISUAL PER UNIT (SEPERTI INDEX-V7) -->
+        <div id="rtChartWrap" class="p-4 bg-slate-50 border-t border-slate-200 hidden">
+          <h4 class="text-xs font-bold text-slate-600 uppercase mb-3">Visualisasi Porsi Nominal Tunggakan Per Unit</h4>
+          <div id="rtChartBars" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- TABEL 2: RINCIAN TUNGGAKAN PER KOORDINATOR / PETUGAS -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-bold text-slate-700 uppercase mr-1">Rincian:</span>
+            <button id="btnRtModeKoor" onclick="setRekapTunggakanMode('koordinator')" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white">Per Koordinator</button>
+            <button id="btnRtModePtg" onclick="setRekapTunggakanMode('petugas')" class="px-3 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">Per Petugas</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="rtFltSpv" onchange="onRtFltSpvChange()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+              <option value="">Semua Unit / SPV</option>
+            </select>
+            <select id="rtFltKoor" onchange="renderRekapTunggakan()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+              <option value="">Semua Koordinator</option>
+            </select>
+            <input id="rtSearch" oninput="renderRekapTunggakan()" type="text" placeholder="Cari Koordinator / Petugas..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-44" />
+          </div>
+        </div>
+        <div class="table-wrap max-h-[60vh]">
+          <table class="w-full text-xs text-left border-collapse sticky-th">
+            <thead class="bg-slate-800 text-white text-[11px] uppercase">
+              <tr>
+                <th class="px-3 py-2 text-center w-10">Rank</th>
+                <th class="px-3 py-2">Unit / SPV</th>
+                <th class="px-3 py-2">Koordinator</th>
+                <th id="thRtPetugas" class="px-3 py-2 hidden">Petugas</th>
+                <th class="px-3 py-2 text-right">Plg Nunggak</th>
+                <th class="px-3 py-2 text-right">Nominal Tunggakan (Rp)</th>
+                <th class="px-3 py-2 text-right">Porsi (%)</th>
+                <th class="px-3 py-2 text-right bg-slate-700">Lbr 1 / 2 / 3+</th>
+                <th class="px-3 py-2 text-center w-24">Detail</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyRtDetail" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+      </div>
+
+      <!-- PANEL MATRIKS HARIAN ALA INDEX-V7 (WARNA INDIKATOR % TARGET & LUNAS PER TANGGAL) -->
+      <div id="panelRtMatriksV7" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 id="rtMatriksTitle" class="text-sm font-bold text-slate-900 uppercase">Matriks Harian Tunggakan &amp; Lunas Per Tanggal (Gaya v7)</h3>
+            <p class="text-[11px] text-slate-500">Menampilkan Total Saldo, Saldo Saat Ini, Target Hari Ini dinamis, Jumlah Lunas per Tanggal (1–31 / 21–31), Progres Total, dan Tanggal Nihil. Klik baris untuk drill-down hingga Detail IDPEL.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <select id="rtMatriksLevel" onchange="renderMatriksTunggakanV7()" class="border border-indigo-300 rounded-lg px-2.5 py-1.5 bg-white font-bold text-indigo-950">
+              <option value="auto">Level: Otomatis (Unit &rarr; Petugas)</option>
+              <option value="spv">Level: Per Unit / SPV (5 Baris)</option>
+              <option value="koordinator">Level: Per Koordinator</option>
+              <option value="petugas">Level: Per Petugas (Blok Koord)</option>
+            </select>
+            <select id="rtMatriksSpv" onchange="onRtMatriksSpvChange()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-semibold">
+              <option value="">Semua Unit / SPV</option>
+            </select>
+            <button onclick="loadMatriksTunggakanV7(true)" title="Muat ulang matriks harian dari Supabase" class="bg-sky-600 hover:bg-sky-700 text-white font-semibold px-2.5 py-1.5 rounded-lg">
+              🔄 Refresh Matriks
+            </button>
+            <button onclick="exportMatriksV7Excel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-2.5 py-1.5 rounded-lg">
+              📥 Excel Matriks
+            </button>
+          </div>
+        </div>
+
+        <div class="p-3">
+          <div id="rtMatriksLegend" class="legend-indikator-v7">
+            <span class="text-slate-800">Indikator % Target:</span>
+            <span class="legend-pill-v7" style="background:#262626;color:#ffffff;">0 - 20% (Hitam)</span>
+            <span class="legend-pill-v7" style="background:#d94848;color:#ffffff;">21 - 60% (Merah)</span>
+            <span class="legend-pill-v7" style="background:#f5b82e;color:#000000;">61 - 90% (Kuning)</span>
+            <span class="legend-pill-v7" style="background:#34a853;color:#ffffff;">91 - 99% (Hijau)</span>
+            <span class="legend-pill-v7" style="background:#1a73e8;color:#ffffff;">&ge; 100% (Biru)</span>
+          </div>
+          <div id="rtMatriksArea" class="rekap-v7-wrap">
+            <div class="py-8 text-center text-xs text-slate-400">Memuat matriks harian tunggakan...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ========================================================= -->
     <!-- TAB 2: KINERJA KOORDINATOR -->
     <!-- ========================================================= -->
@@ -726,11 +1001,12 @@
                 <th class="px-3 py-2.5 text-right">Tagihan</th>
                 <th class="px-3 py-2.5 text-right">Realisasi</th>
                 <th class="px-3 py-2.5 text-center">Status</th>
+                <th class="px-3 py-2.5">Status Lapangan</th>
                 <th class="px-3 py-2.5 text-center">Aksi</th>
               </tr>
             </thead>
             <tbody id="tbodyDetail" class="divide-y divide-slate-200">
-              <tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Klik Cari atau pilih filter untuk memuat detail pelanggan.</td></tr>
+              <tr><td colspan="10" class="px-4 py-8 text-center text-slate-400">Klik Cari atau pilih filter untuk memuat detail pelanggan.</td></tr>
             </tbody>
           </table>
         </div>
@@ -886,11 +1162,12 @@
                 <th class="px-3 py-2.5 text-right">Tagihan (Rp)</th>
                 <th class="px-3 py-2.5 text-right">Realisasi</th>
                 <th class="px-3 py-2.5 text-center">Status</th>
+                <th class="px-3 py-2.5">Status Lapangan</th>
                 <th class="px-3 py-2.5 text-center">Aksi</th>
               </tr>
             </thead>
             <tbody id="tbodyRbDetail" class="divide-y divide-slate-200">
-              <tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Klik Terapkan untuk menampilkan daftar pelanggan Rupiah Besar.</td></tr>
+              <tr><td colspan="10" class="px-4 py-8 text-center text-slate-400">Klik Terapkan untuk menampilkan daftar pelanggan Rupiah Besar.</td></tr>
             </tbody>
           </table>
         </div>
@@ -907,7 +1184,21 @@
           <p class="text-xs text-slate-500">Data inputan petugas lapangan (terpisah dari realisasi valid).</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <input id="lapSearch" onkeydown="if(event.key==='Enter') loadLaporanLapangan()" type="text" placeholder="Cari IDPEL / Petugas..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-48" />
+          <select id="lapFilterStatus" onchange="loadLaporanLapangan()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white font-semibold">
+            <option value="">Semua Status Lapangan</option>
+            <option value="BONGKAR">BONGKAR</option>
+            <option value="JANJI BAYAR">JANJI BAYAR</option>
+            <option value="__JATUH_TEMPO__">⚠️ JANJI BAYAR JATUH TEMPO / LEWAT</option>
+            <option value="LUNAS MANDIRI">LUNAS MANDIRI</option>
+            <option value="PELANGGAN KARAKTER / PREMAN">PELANGGAN KARAKTER / PREMAN</option>
+            <option value="RUMAH KOSONG">RUMAH KOSONG</option>
+            <option value="SEGEL">SEGEL</option>
+            <option value="LUNAS BAYAR KE PETUGAS">LUNAS BAYAR KE PETUGAS</option>
+            <option value="SUDAH MUTASI N">SUDAH MUTASI N</option>
+            <option value="BAYAR ONLINE">BAYAR ONLINE</option>
+            <option value="P2TL">P2TL</option>
+          </select>
+          <input id="lapSearch" onkeydown="if(event.key==='Enter') loadLaporanLapangan()" type="text" placeholder="Cari IDPEL / Petugas..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-44" />
           <button onclick="loadLaporanLapangan()" class="bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Muat</button>
           <button onclick="openModalKendala('', '')" class="bg-amber-500 hover:bg-amber-600 text-slate-900 text-xs font-bold px-3 py-1.5 rounded-lg">+ Input Laporan Baru</button>
         </div>
@@ -918,10 +1209,16 @@
           <div class="text-xs text-slate-500 font-semibold uppercase">Total Laporan Kendala Tercatat</div>
           <div id="lapTotalCount" class="text-xl font-extrabold text-slate-900 mt-0.5">0 laporan</div>
         </div>
-        <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm">
-          <div class="text-xs text-slate-500 font-semibold uppercase">Total Janji Bayar (Terpisah dari Realisasi)</div>
-          <div id="lapTotalJanji" class="text-xl font-extrabold text-amber-700 mt-0.5">Rp 0</div>
+        <div class="bg-white rounded-xl p-3.5 border border-amber-200 shadow-sm">
+          <div class="text-xs text-slate-500 font-semibold uppercase">Janji Bayar (Tanggal Kesanggupan Bayar)</div>
+          <div id="lapTotalJanji" class="text-xl font-extrabold text-amber-700 mt-0.5">0 janji bayar</div>
+          <div id="lapJanjiDueSub" class="text-[11px] text-rose-700 font-semibold mt-0.5">0 hari ini &bull; 0 lewat jatuh tempo</div>
         </div>
+      </div>
+
+      <div id="lapStatusSummaryWrap" class="hidden bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+        <div class="text-[11px] font-bold text-slate-600 uppercase mb-2">Rekap Status Lapangan (Klik untuk Filter)</div>
+        <div id="lapStatusChips" class="flex flex-wrap gap-1.5"></div>
       </div>
 
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
@@ -933,7 +1230,7 @@
                 <th class="px-3 py-2.5 text-center">Tgl/Hari</th>
                 <th class="px-3 py-2.5">IDPEL</th>
                 <th class="px-3 py-2.5">Petugas</th>
-                <th class="px-3 py-2.5 text-right">Janji Bayar (Rp)</th>
+                <th class="px-3 py-2.5 text-center">Tgl Janji Bayar</th>
                 <th class="px-3 py-2.5">Kendala Lapangan</th>
                 <th class="px-3 py-2.5">Tindak Lanjut</th>
               </tr>
@@ -1335,20 +1632,24 @@
             <input id="mdlHari" type="number" min="1" max="31" value="1" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Janji Bayar (Rp, jika ada)</label>
-            <input id="mdlJanji" type="number" min="0" value="0" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5" />
+            <label class="block font-semibold text-amber-800 mb-1">Tgl Janji Bayar (jika Janji Bayar)</label>
+            <input id="mdlTglJanji" type="date" class="w-full border border-amber-300 bg-amber-50/40 rounded-lg px-2.5 py-1.5 font-semibold" />
           </div>
         </div>
         <div>
           <label class="block font-semibold text-slate-600 mb-1">Kategori / Kendala Lapangan*</label>
-          <select id="mdlKendalaPreset" onchange="if(this.value) document.getElementById('mdlKendala').value=this.value" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mb-1.5 bg-white">
-            <option value="">-- Pilih cepat kendala (opsional) --</option>
-            <option value="Rumah kosong / tidak bertemu penghuni">Rumah kosong / tidak bertemu penghuni</option>
-            <option value="Janji bayar dalam 1-2 hari">Janji bayar dalam 1-2 hari</option>
-            <option value="Pelanggan keberatan tagihan / perlu cek meter">Pelanggan keberatan tagihan / perlu cek meter</option>
-            <option value="Rumah disewa / penghuni pindah">Rumah disewa / penghuni pindah</option>
-            <option value="Akses terkunci / pagar digembok">Akses terkunci / pagar digembok</option>
-            <option value="Sudah dilakukan pemutusan sementara">Sudah dilakukan pemutusan sementara</option>
+          <select id="mdlKendalaPreset" onchange="onMdlKendalaPresetChange(this.value)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 mb-1.5 bg-white font-semibold">
+            <option value="">-- Pilih Status / Kendala Lapangan --</option>
+            <option value="BONGKAR">BONGKAR</option>
+            <option value="JANJI BAYAR">JANJI BAYAR</option>
+            <option value="LUNAS MANDIRI">LUNAS MANDIRI</option>
+            <option value="PELANGGAN KARAKTER / PREMAN">PELANGGAN KARAKTER / PREMAN</option>
+            <option value="RUMAH KOSONG">RUMAH KOSONG</option>
+            <option value="SEGEL">SEGEL</option>
+            <option value="LUNAS BAYAR KE PETUGAS">LUNAS BAYAR KE PETUGAS</option>
+            <option value="SUDAH MUTASI N">SUDAH MUTASI N</option>
+            <option value="BAYAR ONLINE">BAYAR ONLINE</option>
+            <option value="P2TL">P2TL</option>
           </select>
           <textarea id="mdlKendala" rows="2" placeholder="Tuliskan detail kendala di lapangan..." class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5"></textarea>
         </div>
@@ -1364,6 +1665,47 @@
     </div>
   </div>
 
+  <!-- MODAL PREVIEW GAMBAR REKAP (COPY / SHARE / DOWNLOAD / LAYAR PENUH APK) -->
+  <div id="modalPreviewGambar" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center z-50 p-3">
+    <div class="bg-white rounded-2xl max-w-6xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[94vh]">
+      <div class="bg-amber-400 text-slate-950 px-4 py-2.5 flex items-center justify-between">
+        <h3 id="judulPreviewGambarModal" class="text-sm font-extrabold">📸 Preview Gambar Rekap</h3>
+        <button onclick="closeModalPreviewGambar()" class="text-slate-900 hover:text-black text-xl font-bold leading-none">&times;</button>
+      </div>
+      <div class="p-3 bg-slate-50 space-y-2.5 overflow-y-auto flex-1 text-center">
+        <div id="statusCopyGambarModal" class="text-xs"></div>
+        <div class="flex flex-wrap justify-center gap-2 text-xs">
+          <button id="btnModalCopyImg" onclick="salinUlangGambarDariModal()" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-3 py-1.5 rounded-lg shadow-sm">
+            📋 Copy Gambar (Paste WA)
+          </button>
+          <button id="btnModalShareImg" onclick="bagikanGambarDariModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg shadow-sm">
+            📤 Share Langsung (HP)
+          </button>
+          <button id="btnModalDownloadImg" onclick="unduhGambarDariModal()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-3 py-1.5 rounded-lg shadow-sm">
+            💾 Download PNG
+          </button>
+          <button id="btnModalFullscreenImg" onclick="bukaModeLayarPenuhGambar()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold px-3 py-1.5 rounded-lg shadow-sm">
+            📱 Layar Penuh (Siap Screenshot)
+          </button>
+        </div>
+        <div class="border border-slate-300 bg-white p-1.5 rounded-lg shadow-inner max-h-[66vh] overflow-auto">
+          <img id="imgPreviewRekap" src="" alt="Preview Rekap" class="mx-auto max-w-full h-auto" />
+        </div>
+        <div id="tipsPreviewGambarModal" class="text-[11px] text-slate-600 font-semibold">
+          💡 Tips: Di Laptop/PC tinggal tekan <strong>Ctrl+V (Paste)</strong> di grup WhatsApp. Di Browser HP klik <strong>Share Langsung</strong> atau <strong>Download PNG</strong>.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OVERLAY LAYAR PENUH BERSIH UNTUK SCREENSHOT APK -->
+  <div id="overlayLayarPenuhGambar" onclick="tutupModeLayarPenuhGambar()" class="fixed inset-0 bg-white hidden items-center justify-center z-[9999] p-2 overflow-auto">
+    <img id="imgFullscreenPreview" src="" alt="Rekap Fullscreen" class="max-w-full max-h-[96vh] object-contain" />
+    <div id="hintFullscreenClose" class="fixed bottom-3 left-1/2 -translate-x-1/2 bg-slate-900/80 text-white px-3 py-1 rounded-full text-[11px] font-bold">
+      Ketuk layar mana saja untuk menutup
+    </div>
+  </div>
+
   <!-- TOAST -->
   <div id="toastBox" class="fixed bottom-4 right-4 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg max-w-sm"></div>
 
@@ -1376,6 +1718,18 @@
     const ADMIN_PIN = "123123";        // PIN Operator: hanya Menu 3 (Upload) & 3B (Pengecualian IDPEL)
     const SUPER_ADMIN_PIN = "998877";  // PIN Khusus Super Admin: akses penuh (Menu 1, 2A, 2B, 3, 3B, 4, 5)
     const PAGE_SIZE = 50;
+    const KENDALA_OPTIONS = [
+      "BONGKAR",
+      "JANJI BAYAR",
+      "LUNAS MANDIRI",
+      "PELANGGAN KARAKTER / PREMAN",
+      "RUMAH KOSONG",
+      "SEGEL",
+      "LUNAS BAYAR KE PETUGAS",
+      "SUDAH MUTASI N",
+      "BAYAR ONLINE",
+      "P2TL"
+    ];
 
     // KURVA DEFAULT
     const CURVE_10_DAYS = [
@@ -1439,7 +1793,13 @@
       rbLastRows: [],
       excIdpelRows: [],
       masterPetugasRows: [],
-      saldoAwalMode: "koordinator"
+      saldoAwalMode: "koordinator",
+      rekapTunggakanLembar: "2", // "1" | "2" | "3" | "all"
+      rekapTunggakanMode: "koordinator", // "koordinator" | "petugas"
+      rekapTunggakanView: "gabungan", // "gabungan" | "ringkasan" | "matriks"
+      matriksCache: {}, // key: lembar -> rows[] from rpc_matriks_tunggakan_harian
+      matriksRpcMissing: false,
+      latestKendalaMap: {} // idpel -> { kendala, tgl_janji_bayar, tindak_lanjut, waktu_input }
     };
 
     // =========================================================================
@@ -1622,7 +1982,7 @@
     // NAVIGASI TAB
     // =========================================================================
     function switchTab(tab) {
-      const tabs = ["utama", "saldoawal", "targetharian", "koordinator", "petugas", "detail", "rpbesar", "laporan", "admin"];
+      const tabs = ["utama", "saldoawal", "tunggakan", "targetharian", "koordinator", "petugas", "detail", "rpbesar", "laporan", "admin"];
       tabs.forEach(t => {
         document.getElementById("sec-" + t).classList.toggle("hidden", t !== tab);
       });
@@ -1631,6 +1991,10 @@
       });
       if (tab === "saldoawal") {
         renderSaldoAwal();
+      }
+      if (tab === "tunggakan") {
+        renderRekapTunggakan();
+        loadMatriksTunggakanV7(false);
       }
       if (tab === "targetharian") {
         renderTargetHarian();
@@ -1665,6 +2029,7 @@
       document.getElementById("bannerSetup").classList.add("hidden");
       badge.textContent = "Memuat...";
 
+      state.matriksCache = {};
       try {
         const [pRes, thRes, rRes] = await Promise.all([
           sbFetch("/rest/v1/master_parameter?id=eq.1&select=*"),
@@ -2202,10 +2567,10 @@
                 <div class="text-[10px] font-bold text-emerald-700">${s.total_tagihan > 0 ? ((m.targetSisaAkhir / s.total_tagihan) * 100).toFixed(2) + "% sisa" : "0.00%"}</div>
                 ${lbrAkhirTxt}
               </td>
-              <td class="px-2 py-2.5 text-right mono text-[11px] bg-slate-50">
-                <span class="${lbr1Aktif ? 'text-amber-700 font-bold' : 'text-slate-400'}">${lbr1Aktif ? fmtNum(s.lbr1_plg) : '0'}</span> /
-                <span class="text-orange-700 font-bold">${fmtNum(s.lbr2_plg)}</span> /
-                <span class="text-rose-700 font-bold">${fmtNum(s.lbr3_plg)}</span>
+              <td onclick="event.stopPropagation()" class="px-2 py-2.5 text-right mono text-[11px] bg-slate-50 whitespace-nowrap">
+                <button type="button" onclick="openRekapTunggakan('1','${escHtml(s.spv)}')" title="Klik untuk Rekap Tunggakan Lembar 1 (${escHtml(s.spv)})" class="px-1 py-0.5 rounded hover:bg-amber-200/70 ${lbr1Aktif ? 'text-amber-700 font-bold underline decoration-amber-300' : 'text-slate-400'}">${lbr1Aktif ? fmtNum(s.lbr1_plg) : '0'}</button> /
+                <button type="button" onclick="openRekapTunggakan('2','${escHtml(s.spv)}')" title="Klik untuk Rekap Tunggakan Lembar 2 (${escHtml(s.spv)})" class="px-1 py-0.5 rounded hover:bg-orange-200/70 text-orange-700 font-bold underline decoration-orange-300">${fmtNum(s.lbr2_plg)}</button> /
+                <button type="button" onclick="openRekapTunggakan('3','${escHtml(s.spv)}')" title="Klik untuk Rekap Tunggakan Lembar 3+ (${escHtml(s.spv)})" class="px-1 py-0.5 rounded hover:bg-rose-200/70 text-rose-700 font-bold underline decoration-rose-300">${fmtNum(s.lbr3_plg)}</button>
               </td>
             </tr>
           `;
@@ -2253,6 +2618,7 @@
       renderKoordinator();
       renderPetugas();
       renderSaldoAwal();
+      renderRekapTunggakan();
       renderTargetHarian();
     }
 
@@ -2315,7 +2681,11 @@
           <td class="px-3 py-2 text-right font-extrabold">${fmtPct(k.pencapaian)}</td>
           <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${k.status.cls}">${k.status.label}</span></td>
           <td class="px-3 py-2 text-right mono text-rose-700">${fmtRp(k.gap)}</td>
-          <td class="px-3 py-2 text-right mono text-xs bg-slate-50">${lbr1Aktif ? fmtNum(k.lbr1_plg) : "0"} / ${fmtNum(k.lbr2_plg)} / ${fmtNum(k.lbr3_plg)}</td>
+          <td onclick="event.stopPropagation()" class="px-3 py-2 text-right mono text-xs bg-slate-50 whitespace-nowrap">
+            <button type="button" onclick="openRekapTunggakan('1','${escHtml(k.spv)}','${escHtml(k.koordinator)}')" title="Rekap Lbr 1 koordinator ini" class="px-1 rounded hover:bg-amber-200/70 ${lbr1Aktif ? 'text-amber-800 font-bold underline decoration-amber-300' : 'text-slate-400'}">${lbr1Aktif ? fmtNum(k.lbr1_plg) : "0"}</button> /
+            <button type="button" onclick="openRekapTunggakan('2','${escHtml(k.spv)}','${escHtml(k.koordinator)}')" title="Rekap Lbr 2 koordinator ini" class="px-1 rounded hover:bg-orange-200/70 text-orange-800 font-bold underline decoration-orange-300">${fmtNum(k.lbr2_plg)}</button> /
+            <button type="button" onclick="openRekapTunggakan('3','${escHtml(k.spv)}','${escHtml(k.koordinator)}')" title="Rekap Lbr 3+ koordinator ini" class="px-1 rounded hover:bg-rose-200/70 text-rose-800 font-bold underline decoration-rose-300">${fmtNum(k.lbr3_plg)}</button>
+          </td>
         </tr>
       `).join("");
     }
@@ -2350,9 +2720,9 @@
           <td class="px-3 py-2 text-right mono font-semibold text-emerald-700">${fmtRp(p.total_realisasi)}</td>
           <td class="px-3 py-2 text-right font-extrabold">${fmtPct(p.pencapaian)}</td>
           <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${p.status.cls}">${p.status.label}</span></td>
-          <td class="px-3 py-2 text-right mono bg-amber-50/40 ${lbr1Aktif ? '' : 'text-slate-400'}">${lbr1Aktif ? fmtNum(p.lbr1_plg) : "0"}</td>
-          <td class="px-3 py-2 text-right mono bg-orange-50/40">${fmtNum(p.lbr2_plg)}</td>
-          <td class="px-3 py-2 text-right mono bg-rose-50/40">${fmtNum(p.lbr3_plg)}</td>
+          <td onclick="event.stopPropagation(); openDetailFromTunggakan('${escHtml(p.spv)}','${escHtml(p.koordinator)}','${escHtml(p.petugas)}','1')" title="Lihat IDPEL Lembar 1 petugas ini" class="px-3 py-2 text-right mono bg-amber-50/40 hover:bg-amber-200/60 cursor-pointer font-bold ${lbr1Aktif ? 'text-amber-900 underline decoration-amber-400' : 'text-slate-400'}">${lbr1Aktif ? fmtNum(p.lbr1_plg) : "0"}</td>
+          <td onclick="event.stopPropagation(); openDetailFromTunggakan('${escHtml(p.spv)}','${escHtml(p.koordinator)}','${escHtml(p.petugas)}','2')" title="Lihat IDPEL Lembar 2 petugas ini" class="px-3 py-2 text-right mono bg-orange-50/40 hover:bg-orange-200/60 cursor-pointer font-bold text-orange-900 underline decoration-orange-400">${fmtNum(p.lbr2_plg)}</td>
+          <td onclick="event.stopPropagation(); openDetailFromTunggakan('${escHtml(p.spv)}','${escHtml(p.koordinator)}','${escHtml(p.petugas)}','3')" title="Lihat IDPEL Lembar 3+ petugas ini" class="px-3 py-2 text-right mono bg-rose-50/40 hover:bg-rose-200/60 cursor-pointer font-bold text-rose-900 underline decoration-rose-400">${fmtNum(p.lbr3_plg)}</td>
         </tr>
       `).join("");
     }
@@ -2569,6 +2939,9 @@
       fillSel("fltPtgSpv", spvsTarget, "Semua SPV");
       fillSel("fltPtgKoor", koorsTarget, "Semua Koordinator");
       fillSel("saFltSpv", spvsTarget, "Semua Unit / SPV");
+      fillSel("rtFltSpv", spvsTarget, "Semua Unit / SPV");
+      fillSel("rtMatriksSpv", spvsTarget, "Semua Unit / SPV");
+      fillSel("rtFltKoor", koorsTarget, "Semua Koordinator");
       fillSel("thFltSpv", spvsTarget, "Semua 5 Unit (Gabungan)");
 
       fillSel("detUnit", unitsAll, "Semua Unit");
@@ -2725,6 +3098,239 @@
       return parts.join("&");
     }
 
+    function getKendalaSelectClass(val) {
+      const v = String(val || "").toUpperCase();
+      if (!v) return "border-slate-300 bg-white text-slate-600";
+      if (v === "LUNAS MANDIRI" || v === "LUNAS BAYAR KE PETUGAS" || v === "BAYAR ONLINE") {
+        return "border-emerald-400 bg-emerald-50 text-emerald-900 font-bold";
+      }
+      if (v === "JANJI BAYAR") {
+        return "border-amber-400 bg-amber-50 text-amber-900 font-bold";
+      }
+      if (v === "BONGKAR" || v === "SEGEL" || v === "P2TL" || v === "PELANGGAN KARAKTER / PREMAN") {
+        return "border-rose-400 bg-rose-50 text-rose-900 font-bold";
+      }
+      return "border-indigo-300 bg-indigo-50 text-indigo-900 font-semibold";
+    }
+
+    function getTodayIsoLocal() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    // Ambil tanggal janji bayar (dari kolom tgl_janji_bayar atau fallback tag [JANJI:YYYY-MM-DD] di tindak_lanjut)
+    function extractTglJanji(rec) {
+      if (!rec) return "";
+      if (rec.tgl_janji_bayar && /^\d{4}-\d{2}-\d{2}/.test(String(rec.tgl_janji_bayar))) {
+        return String(rec.tgl_janji_bayar).slice(0, 10);
+      }
+      const m = String(rec.tindak_lanjut || "").match(/\[JANJI:(\d{4}-\d{2}-\d{2})\]/);
+      return m ? m[1] : "";
+    }
+
+    function cleanTindakLanjutText(txt) {
+      return String(txt || "").replace(/\s*\[JANJI:\d{4}-\d{2}-\d{2}\]\s*/g, " ").trim();
+    }
+
+    function getJanjiDueInfo(isoDate) {
+      if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return null;
+      const todayIso = getTodayIsoLocal();
+      const [y, m, d] = isoDate.split("-").map(Number);
+      const [ty, tm, td] = todayIso.split("-").map(Number);
+      const tJanji = new Date(y, m - 1, d).getTime();
+      const tToday = new Date(ty, tm - 1, td).getTime();
+      const diffDays = Math.round((tJanji - tToday) / 86400000);
+      const tglLabel = new Date(y, m - 1, d).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+      if (diffDays < 0) {
+        return { state: "lewat", diffDays, label: tglLabel, badgeText: `LEWAT ${Math.abs(diffDays)} HR`, cls: "bg-rose-100 text-rose-800 border-rose-300" };
+      }
+      if (diffDays === 0) {
+        return { state: "hari_ini", diffDays: 0, label: tglLabel, badgeText: "HARI INI", cls: "bg-amber-200 text-amber-950 border-amber-400" };
+      }
+      return { state: "mendatang", diffDays, label: tglLabel, badgeText: `${diffDays} HR LAGI`, cls: "bg-sky-100 text-sky-900 border-sky-300" };
+    }
+
+    function formatTglJanjiBadgeHtml(isoDate) {
+      const info = getJanjiDueInfo(isoDate);
+      if (!info) return '<span class="text-slate-400">-</span>';
+      return `<div class="inline-flex flex-col items-center gap-0.5"><span class="font-bold mono text-slate-800">${escHtml(info.label)}</span><span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${info.cls}">${escHtml(info.badgeText)}</span></div>`;
+    }
+
+    // Simpan laporan lapangan (otomatis memakai kolom tgl_janji_bayar jika tersedia, atau fallback aman ke tindak_lanjut)
+    async function saveLaporanLapanganSmart({ idpel, petugas, hari_ke, kendala, tgl_janji_bayar = "", tindak_lanjut = "" }) {
+      const cleanTindak = cleanTindakLanjutText(tindak_lanjut);
+      const tglClean = (tgl_janji_bayar && /^\d{4}-\d{2}-\d{2}$/.test(tgl_janji_bayar)) ? tgl_janji_bayar : "";
+      const rowWithCol = {
+        idpel,
+        petugas,
+        hari_ke,
+        janji_bayar: 0,
+        kendala,
+        tindak_lanjut: cleanTindak,
+        tgl_janji_bayar: tglClean || null
+      };
+      try {
+        await sbFetch("/rest/v1/laporan_lapangan", {
+          method: "POST",
+          headers: { "Prefer": "return=minimal" },
+          body: JSON.stringify([rowWithCol])
+        });
+      } catch (err) {
+        if (String(err.message || "").toLowerCase().includes("tgl_janji_bayar")) {
+          const fallbackTindak = tglClean ? (cleanTindak ? `${cleanTindak} [JANJI:${tglClean}]` : `[JANJI:${tglClean}]`) : cleanTindak;
+          await sbFetch("/rest/v1/laporan_lapangan", {
+            method: "POST",
+            headers: { "Prefer": "return=minimal" },
+            body: JSON.stringify([{
+              idpel,
+              petugas,
+              hari_ke,
+              janji_bayar: 0,
+              kendala,
+              tindak_lanjut: fallbackTindak
+            }])
+          });
+        } else {
+          throw err;
+        }
+      }
+      state.latestKendalaMap[idpel] = {
+        idpel,
+        kendala,
+        tgl_janji_bayar: tglClean || null,
+        tindak_lanjut: cleanTindak,
+        waktu_input: new Date().toISOString()
+      };
+    }
+
+    function buildKendalaSelectHtml(idpel, petugas, currentRec) {
+      const cur = String(currentRec?.kendala || "").trim();
+      const curTgl = extractTglJanji(currentRec);
+      const cls = getKendalaSelectClass(cur);
+      const hasCustom = cur && !KENDALA_OPTIONS.includes(cur);
+      const opts = [
+        `<option value="">-- Pilih Status --</option>`,
+        ...KENDALA_OPTIONS.map(o => `<option value="${escHtml(o)}"${o === cur ? " selected" : ""}>${escHtml(o)}</option>`),
+        ...(hasCustom ? [`<option value="${escHtml(cur)}" selected>${escHtml(cur)}</option>`] : [])
+      ].join("");
+
+      const isJanji = cur.toUpperCase() === "JANJI BAYAR";
+      const due = isJanji ? getJanjiDueInfo(curTgl) : null;
+      const duePill = due
+        ? `<span class="px-1.5 py-0.5 rounded border text-[9px] font-bold ${due.cls}">${escHtml(due.badgeText)}</span>`
+        : "";
+      const dateBoxCls = isJanji ? "flex items-center gap-1 mt-1" : "hidden items-center gap-1 mt-1";
+
+      return `<div class="inline-flex flex-col">
+        <select onchange="onQuickKendalaChange(this,'${escHtml(idpel)}','${escHtml(petugas || "")}')" class="w-44 text-[11px] rounded-md border px-1.5 py-1 focus:outline-none focus:ring-1 focus:ring-slate-700 ${cls}">${opts}</select>
+        <div class="${dateBoxCls}" data-janji-wrap="1">
+          <input type="date" value="${escHtml(curTgl)}" onchange="onQuickJanjiDateChange(this,'${escHtml(idpel)}','${escHtml(petugas || "")}')" title="Pilih Tanggal Janji Bayar pelanggan" class="w-32 text-[10px] mono font-bold border border-amber-400 bg-amber-50 text-amber-950 rounded px-1 py-0.5" />
+          <span data-janji-badge="1">${duePill}</span>
+        </div>
+      </div>`;
+    }
+
+    async function fetchLatestKendalaForIdpels(idpels) {
+      const cleanList = [...new Set((idpels || []).filter(Boolean))];
+      if (cleanList.length === 0) return {};
+      try {
+        const inExpr = cleanList.map(x => `"${String(x).replace(/"/g, "")}"`).join(",");
+        const { data } = await sbFetch(`/rest/v1/laporan_lapangan?select=*&idpel=in.(${encodeURIComponent(inExpr)})&order=waktu_input.desc&limit=500`);
+        const map = {};
+        for (const r of (data || [])) {
+          if (!map[r.idpel]) {
+            map[r.idpel] = r;
+            state.latestKendalaMap[r.idpel] = r;
+          }
+        }
+        return map;
+      } catch (err) {
+        console.warn("Gagal memuat status lapangan:", err.message);
+        return {};
+      }
+    }
+
+    async function onQuickKendalaChange(selEl, idpel, petugas) {
+      const val = selEl.value.trim();
+      selEl.className = "w-44 text-[11px] rounded-md border px-1.5 py-1 focus:outline-none focus:ring-1 focus:ring-slate-700 " + getKendalaSelectClass(val);
+      const wrap = selEl.parentElement ? selEl.parentElement.querySelector('[data-janji-wrap="1"]') : null;
+      const dateInp = wrap ? wrap.querySelector('input[type="date"]') : null;
+
+      if (val.toUpperCase() === "JANJI BAYAR") {
+        if (wrap) {
+          wrap.classList.remove("hidden");
+          wrap.classList.add("flex");
+        }
+        if (dateInp) {
+          if (!dateInp.value) dateInp.value = getTodayIsoLocal();
+          dateInp.focus();
+          // Langsung simpan dengan tanggal default (hari ini) dan beri tahu agar bisa langsung diganti tanggalnya
+          await onQuickJanjiDateChange(dateInp, idpel, petugas, true);
+        }
+        return;
+      }
+
+      if (wrap) {
+        wrap.classList.add("hidden");
+        wrap.classList.remove("flex");
+      }
+      if (!val) return;
+      const hari_ke = Number(document.getElementById("selHariPantauan").value) || 1;
+      const ptgClean = (petugas && petugas !== "TANPA PETUGAS") ? petugas : "ADMIN";
+      selEl.disabled = true;
+      try {
+        await saveLaporanLapanganSmart({
+          idpel,
+          petugas: ptgClean,
+          hari_ke,
+          kendala: val,
+          tgl_janji_bayar: "",
+          tindak_lanjut: ""
+        });
+        showToast(`Status IDPEL ${idpel} tersimpan: ${val}`, 2600);
+      } catch (err) {
+        alert("Gagal menyimpan status lapangan: " + err.message);
+      } finally {
+        selEl.disabled = false;
+      }
+    }
+
+    async function onQuickJanjiDateChange(dateInp, idpel, petugas, isInitial = false) {
+      const tgl = dateInp.value;
+      if (!tgl) return;
+      const badgeEl = dateInp.parentElement ? dateInp.parentElement.querySelector('[data-janji-badge="1"]') : null;
+      const due = getJanjiDueInfo(tgl);
+      if (badgeEl) {
+        badgeEl.innerHTML = due ? `<span class="px-1.5 py-0.5 rounded border text-[9px] font-bold ${due.cls}">${escHtml(due.badgeText)}</span>` : "";
+      }
+      const hari_ke = Number(document.getElementById("selHariPantauan").value) || 1;
+      const ptgClean = (petugas && petugas !== "TANPA PETUGAS") ? petugas : "ADMIN";
+      dateInp.disabled = true;
+      try {
+        await saveLaporanLapanganSmart({
+          idpel,
+          petugas: ptgClean,
+          hari_ke,
+          kendala: "JANJI BAYAR",
+          tgl_janji_bayar: tgl,
+          tindak_lanjut: ""
+        });
+        showToast(
+          isInitial
+            ? `Janji Bayar IDPEL ${idpel} tercatat (${due ? due.label : tgl}). Silakan ubah tanggalnya jika berbeda.`
+            : `Tgl Janji Bayar IDPEL ${idpel} tersimpan: ${due ? due.label : tgl}`,
+          3000
+        );
+      } catch (err) {
+        alert("Gagal menyimpan tanggal janji bayar: " + err.message);
+      } finally {
+        dateInp.disabled = false;
+      }
+    }
+
     async function loadDetailPage(page) {
       if (!state.url || !state.key) return;
       page = Math.max(1, page);
@@ -2732,7 +3338,7 @@
       const to = from + PAGE_SIZE - 1;
 
       const tbody = document.getElementById("tbodyDetail");
-      tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-500"><span class="spinner mr-2 align-middle"></span> Memuat data halaman ${page}...</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="10" class="px-4 py-8 text-center text-slate-500"><span class="spinner mr-2 align-middle"></span> Memuat data halaman ${page}...</td></tr>`;
 
       try {
         const qs = buildDetailQueryParams();
@@ -2761,13 +3367,15 @@
         document.getElementById("btnNextPage").disabled = page >= totalPages;
 
         if (!data || data.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Tidak ada data pelanggan yang cocok dengan filter.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="10" class="px-4 py-8 text-center text-slate-400">Tidak ada data pelanggan yang cocok dengan filter.</td></tr>`;
           return;
         }
 
+        const kendalaMap = await fetchLatestKendalaForIdpels(data.map(r => r.idpel));
         const hariAktifDet = Number(document.getElementById("selHariPantauan").value) || 1;
         const lbr1OnDet = isLbr1Active(hariAktifDet);
         tbody.innerHTML = data.map(r => {
+          const curKendalaRec = kendalaMap[r.idpel] || null;
           const real = (Number(r.pembayaran) || 0) + (Number(r.koreksi) || 0);
           const lunas = Number(r.status_lunas) === 1;
           const rawLbr = Number(r.lembar) || 0;
@@ -2800,9 +3408,12 @@
               <td class="px-3 py-2 text-center">
                 <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${lunas ? 'badge-hijau' : 'badge-merah'}">${lunas ? 'LUNAS' : 'BELUM'}</span>
               </td>
+              <td class="px-2 py-2 whitespace-nowrap">
+                ${buildKendalaSelectHtml(r.idpel, r.petugas || '', curKendalaRec)}
+              </td>
               <td class="px-3 py-2 text-center whitespace-nowrap space-x-1">
-                <button onclick="openModalKendala('${escHtml(r.idpel)}','${escHtml(r.petugas || '')}')" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold px-2 py-1 rounded text-[11px]">
-                  Kendala
+                <button onclick="openModalKendala('${escHtml(r.idpel)}','${escHtml(r.petugas || '')}')" title="Catat detail kendala / nominal janji bayar" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold px-2 py-1 rounded text-[11px]">
+                  Catat
                 </button>
                 <button onclick="quickAssignIdpel('${escHtml(r.idpel)}','${escHtml(r.petugas || '')}','${escHtml(r.koordinator || '')}','${escHtml(r.spv || '')}','${escHtml(r.unit || '')}')" title="Tetapkan petugas khusus untuk IDPEL ini (Menu Admin)" class="bg-purple-100 hover:bg-purple-200 text-purple-900 font-semibold px-2 py-1 rounded text-[11px]">
                   Petugas
@@ -2812,7 +3423,7 @@
           `;
         }).join("");
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-6 text-center text-rose-600">Error: ${escHtml(err.message)}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="px-4 py-6 text-center text-rose-600">Error: ${escHtml(err.message)}</td></tr>`;
       }
     }
 
@@ -2851,14 +3462,26 @@
     // =========================================================================
     // TAB 5: LAPORAN LAPANGAN (KENDALA & JANJI BAYAR)
     // =========================================================================
+    function onMdlKendalaPresetChange(val) {
+      if (val) document.getElementById("mdlKendala").value = val;
+      const tglEl = document.getElementById("mdlTglJanji");
+      if (String(val || "").toUpperCase() === "JANJI BAYAR") {
+        if (!tglEl.value) tglEl.value = getTodayIsoLocal();
+        tglEl.focus();
+      }
+    }
+
     function openModalKendala(idpel, petugas) {
       document.getElementById("mdlIdpel").value = idpel || "";
       document.getElementById("mdlPetugas").value = petugas || "";
       document.getElementById("mdlHari").value = document.getElementById("selHariPantauan").value || 1;
-      document.getElementById("mdlJanji").value = 0;
-      document.getElementById("mdlKendalaPreset").value = "";
-      document.getElementById("mdlKendala").value = "";
-      document.getElementById("mdlTindak").value = "";
+      const prevRec = idpel ? state.latestKendalaMap[idpel] : null;
+      const prevK = prevRec?.kendala || "";
+      const prevTgl = extractTglJanji(prevRec);
+      document.getElementById("mdlTglJanji").value = prevTgl || "";
+      document.getElementById("mdlKendalaPreset").value = KENDALA_OPTIONS.includes(prevK) ? prevK : "";
+      document.getElementById("mdlKendala").value = prevK;
+      document.getElementById("mdlTindak").value = cleanTindakLanjutText(prevRec?.tindak_lanjut || "");
       const m = document.getElementById("modalKendala");
       m.classList.remove("hidden");
       m.classList.add("flex");
@@ -2874,7 +3497,7 @@
       const idpel = cleanIdStr(document.getElementById("mdlIdpel").value);
       const petugas = document.getElementById("mdlPetugas").value.trim();
       const hari_ke = parseInt(document.getElementById("mdlHari").value, 10) || 1;
-      const janji_bayar = cleanInt(document.getElementById("mdlJanji").value, 0);
+      const tgl_janji_bayar = document.getElementById("mdlTglJanji").value.trim();
       const kendala = document.getElementById("mdlKendala").value.trim();
       const tindak_lanjut = document.getElementById("mdlTindak").value.trim();
 
@@ -2882,20 +3505,31 @@
         alert("IDPEL, Petugas, dan Kendala wajib diisi.");
         return;
       }
+      if (kendala.toUpperCase() === "JANJI BAYAR" && !tgl_janji_bayar) {
+        alert("Silakan isi Tanggal Janji Bayar pelanggan.");
+        document.getElementById("mdlTglJanji").focus();
+        return;
+      }
       try {
-        await sbFetch("/rest/v1/laporan_lapangan", {
-          method: "POST",
-          headers: { "Prefer": "return=minimal" },
-          body: JSON.stringify([{ idpel, petugas, hari_ke, janji_bayar, kendala, tindak_lanjut }])
-        });
+        await saveLaporanLapanganSmart({ idpel, petugas, hari_ke, kendala, tgl_janji_bayar, tindak_lanjut });
         closeModalKendala();
         showToast("Laporan kendala lapangan tersimpan!");
         if (!document.getElementById("sec-laporan").classList.contains("hidden")) {
           loadLaporanLapangan();
+        } else if (!document.getElementById("sec-detail").classList.contains("hidden")) {
+          loadDetailPage(state.detailPage);
+        } else if (!document.getElementById("sec-rpbesar").classList.contains("hidden")) {
+          loadRupiahBesar(state.rbPage);
         }
       } catch (err) {
         alert("Gagal menyimpan laporan: " + err.message);
       }
+    }
+
+    function setLapStatusFilter(stVal) {
+      const el = document.getElementById("lapFilterStatus");
+      el.value = el.value === stVal ? "" : stVal;
+      loadLaporanLapangan();
     }
 
     async function loadLaporanLapangan() {
@@ -2903,30 +3537,77 @@
       tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">Memuat laporan...</td></tr>`;
       try {
         const q = document.getElementById("lapSearch").value.trim().replace(/[%*,()]/g, "");
-        let qs = "select=*&order=waktu_input.desc&limit=300";
+        const stFlt = document.getElementById("lapFilterStatus").value;
+        let qs = "select=*&order=waktu_input.desc&limit=500";
         if (q) qs += `&or=(idpel.ilike.*${encodeURIComponent(q)}*,petugas.ilike.*${encodeURIComponent(q)}*)`;
         const { data } = await sbFetch(`/rest/v1/laporan_lapangan?${qs}`);
-        const rows = data || [];
-        document.getElementById("lapTotalCount").textContent = fmtNum(rows.length) + " laporan (maks 300 terbaru)";
-        const totJanji = rows.reduce((a, r) => a + (Number(r.janji_bayar) || 0), 0);
-        document.getElementById("lapTotalJanji").textContent = fmtRp(totJanji);
+        const allRows = data || [];
+
+        // Hitung rekap jumlah per status lapangan & statistik jatuh tempo janji bayar
+        const counts = {};
+        let cntJanji = 0, cntHariIni = 0, cntLewat = 0;
+        for (const r of allRows) {
+          const k = String(r.kendala || "").trim();
+          if (k) counts[k] = (counts[k] || 0) + 1;
+          const tglJ = extractTglJanji(r);
+          if (k.toUpperCase() === "JANJI BAYAR" || tglJ) {
+            cntJanji++;
+            const due = getJanjiDueInfo(tglJ);
+            if (due?.state === "hari_ini") cntHariIni++;
+            else if (due?.state === "lewat") cntLewat++;
+          }
+        }
+        const sumWrap = document.getElementById("lapStatusSummaryWrap");
+        const chipsEl = document.getElementById("lapStatusChips");
+        const orderedKeys = [...KENDALA_OPTIONS.filter(k => counts[k]), ...Object.keys(counts).filter(k => !KENDALA_OPTIONS.includes(k))];
+        if (orderedKeys.length > 0) {
+          sumWrap.classList.remove("hidden");
+          const dueChip = (cntHariIni + cntLewat) > 0
+            ? `<button type="button" onclick="setLapStatusFilter('__JATUH_TEMPO__')" class="px-2.5 py-1 rounded-full border text-[11px] font-bold transition ${stFlt === '__JATUH_TEMPO__' ? 'bg-rose-700 text-white border-rose-800' : 'bg-rose-100 text-rose-900 border-rose-300'}">⚠️ JATUH TEMPO / LEWAT: ${fmtNum(cntHariIni + cntLewat)}</button>`
+            : "";
+          chipsEl.innerHTML = dueChip + orderedKeys.map(k => {
+            const active = stFlt === k;
+            const cls = active ? "bg-slate-900 text-white border-slate-900" : getKendalaSelectClass(k);
+            return `<button type="button" onclick="setLapStatusFilter('${escHtml(k)}')" class="px-2.5 py-1 rounded-full border text-[11px] font-bold transition ${cls}">${escHtml(k)}: ${fmtNum(counts[k])}</button>`;
+          }).join("");
+        } else {
+          sumWrap.classList.add("hidden");
+        }
+
+        const rows = !stFlt
+          ? allRows
+          : (stFlt === "__JATUH_TEMPO__"
+              ? allRows.filter(r => {
+                  const due = getJanjiDueInfo(extractTglJanji(r));
+                  return due && (due.state === "hari_ini" || due.state === "lewat");
+                })
+              : allRows.filter(r => String(r.kendala || "").trim().toUpperCase() === stFlt.toUpperCase()));
+
+        const lblFlt = stFlt === "__JATUH_TEMPO__" ? "Jatuh Tempo / Lewat" : stFlt;
+        document.getElementById("lapTotalCount").textContent = fmtNum(rows.length) + " laporan" + (lblFlt ? ` (${lblFlt})` : " (maks 500 terbaru)");
+        document.getElementById("lapTotalJanji").textContent = fmtNum(cntJanji) + " janji bayar";
+        document.getElementById("lapJanjiDueSub").textContent = `${fmtNum(cntHariIni)} jatuh tempo hari ini • ${fmtNum(cntLewat)} lewat jatuh tempo`;
 
         if (rows.length === 0) {
           tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">Belum ada laporan lapangan tercatat.</td></tr>`;
           return;
         }
         const prefix = state.mode === "bulanan31" ? "Tgl " : "H-";
-        tbody.innerHTML = rows.map(r => `
+        tbody.innerHTML = rows.map(r => {
+          const tglJanji = extractTglJanji(r);
+          const cleanTindak = cleanTindakLanjutText(r.tindak_lanjut);
+          const kCls = getKendalaSelectClass(r.kendala);
+          return `
           <tr class="hover:bg-slate-50">
             <td class="px-3 py-2 whitespace-nowrap text-slate-500">${fmtDateTime(r.waktu_input)}</td>
             <td class="px-3 py-2 text-center font-bold">${prefix}${r.hari_ke}</td>
             <td class="px-3 py-2 mono font-bold text-slate-900">${escHtml(r.idpel)}</td>
             <td class="px-3 py-2 font-semibold">${escHtml(r.petugas)}</td>
-            <td class="px-3 py-2 text-right mono font-semibold text-amber-700">${fmtRp(r.janji_bayar)}</td>
-            <td class="px-3 py-2">${escHtml(r.kendala)}</td>
-            <td class="px-3 py-2 text-slate-600">${escHtml(r.tindak_lanjut || "-")}</td>
-          </tr>
-        `).join("");
+            <td class="px-3 py-2 text-center whitespace-nowrap">${formatTglJanjiBadgeHtml(tglJanji)}</td>
+            <td class="px-3 py-2"><span class="px-2 py-0.5 rounded border text-[11px] ${kCls}">${escHtml(r.kendala)}</span></td>
+            <td class="px-3 py-2 text-slate-600">${escHtml(cleanTindak || "-")}</td>
+          </tr>`;
+        }).join("");
       } catch (err) {
         tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-6 text-center text-rose-600">Error: ${escHtml(err.message)}</td></tr>`;
       }
@@ -3898,7 +4579,7 @@
       const { qs, minRp, minDaya, maxDaya, tarif, spv, st, lbr } = buildRpBesarQueryParams();
 
       const tbodyDet = document.getElementById("tbodyRbDetail");
-      tbodyDet.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-500"><span class="spinner mr-2 align-middle"></span> Memuat pemetaan Rupiah Besar...</td></tr>`;
+      tbodyDet.innerHTML = `<tr><td colspan="10" class="px-4 py-8 text-center text-slate-500"><span class="spinner mr-2 align-middle"></span> Memuat pemetaan Rupiah Besar...</td></tr>`;
 
       const lblParts = [];
       if (minRp > 0) lblParts.push(`Tagihan >= ${fmtRp(minRp)}`);
@@ -3983,13 +4664,15 @@
         document.getElementById("btnRbNext").disabled = page >= totalPages;
 
         if (!data || data.length === 0) {
-          tbodyDet.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Tidak ada pelanggan sesuai kriteria.</td></tr>`;
+          tbodyDet.innerHTML = `<tr><td colspan="10" class="px-4 py-8 text-center text-slate-400">Tidak ada pelanggan sesuai kriteria.</td></tr>`;
           return;
         }
 
+        const kendalaMap = await fetchLatestKendalaForIdpels(data.map(r => r.idpel));
         const hariAktifRb = Number(document.getElementById("selHariPantauan").value) || 1;
         const lbr1OnRb = isLbr1Active(hariAktifRb);
         tbodyDet.innerHTML = data.map(r => {
+          const curKendalaRec = kendalaMap[r.idpel] || null;
           const real = (Number(r.pembayaran) || 0) + (Number(r.koreksi) || 0);
           const lunas = Number(r.status_lunas) === 1;
           const dayaBadge = Number(r.daya) > 33000 ? "text-rose-700 font-bold" : "text-slate-700";
@@ -4023,9 +4706,12 @@
               <td class="px-3 py-2 text-center">
                 <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${lunas ? 'badge-hijau' : 'badge-merah'}">${lunas ? 'LUNAS' : 'BELUM'}</span>
               </td>
+              <td class="px-2 py-2 whitespace-nowrap">
+                ${buildKendalaSelectHtml(r.idpel, r.petugas || '', curKendalaRec)}
+              </td>
               <td class="px-3 py-2 text-center whitespace-nowrap space-x-1">
-                <button onclick="openModalKendala('${escHtml(r.idpel)}','${escHtml(r.petugas || '')}')" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold px-2 py-1 rounded text-[11px]">
-                  Kendala
+                <button onclick="openModalKendala('${escHtml(r.idpel)}','${escHtml(r.petugas || '')}')" title="Catat detail kendala / nominal janji bayar" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold px-2 py-1 rounded text-[11px]">
+                  Catat
                 </button>
                 <button onclick="quickAssignIdpel('${escHtml(r.idpel)}','${escHtml(r.petugas || '')}','${escHtml(r.koordinator || '')}','${escHtml(r.spv || '')}','${escHtml(r.unit || '')}')" class="bg-purple-100 hover:bg-purple-200 text-purple-900 font-semibold px-2 py-1 rounded text-[11px]">
                   Petugas
@@ -4035,7 +4721,7 @@
           `;
         }).join("");
       } catch (err) {
-        tbodyDet.innerHTML = `<tr><td colspan="9" class="px-4 py-6 text-center text-rose-600">Error: ${escHtml(err.message)}</td></tr>`;
+        tbodyDet.innerHTML = `<tr><td colspan="10" class="px-4 py-6 text-center text-rose-600">Error: ${escHtml(err.message)}</td></tr>`;
       }
     }
 
@@ -4883,6 +5569,922 @@
       showToast("CSV Target Harian diunduh.");
     }
 
+
+    // =========================================================================
+    // TAB 1D: REKAP TUNGGAKAN LEMBAR 1, 2, 3+ (GAYA REKAP INDEX-V7)
+    // =========================================================================
+    function getTunggakanMetricsForRow(r, lembarMode, lbr1Aktif) {
+      const l1p = lbr1Aktif ? (Number(r.lbr1_plg) || 0) : 0;
+      const l1r = lbr1Aktif ? (Number(r.lbr1_rp) || 0) : 0;
+      const l2p = Number(r.lbr2_plg) || 0;
+      const l2r = Number(r.lbr2_rp) || 0;
+      const l3p = Number(r.lbr3_plg) || 0;
+      const l3r = Number(r.lbr3_rp) || 0;
+
+      if (lembarMode === "1") return { plg: l1p, rp: l1r, l1p, l2p, l3p };
+      if (lembarMode === "2") return { plg: l2p, rp: l2r, l1p, l2p, l3p };
+      if (lembarMode === "3") return { plg: l3p, rp: l3r, l1p, l2p, l3p };
+      return { plg: l1p + l2p + l3p, rp: l1r + l2r + l3r, l1p, l2p, l3p };
+    }
+
+    function openRekapTunggakan(lbr = "2", spv = "", koor = "") {
+      state.rekapTunggakanLembar = String(lbr || "2");
+      if (koor) {
+        state.rekapTunggakanMode = "petugas";
+      } else if (spv) {
+        state.rekapTunggakanMode = "koordinator";
+      }
+      const selSpv = document.getElementById("rtFltSpv");
+      if (selSpv) selSpv.value = spv || "";
+      const selMSpv = document.getElementById("rtMatriksSpv");
+      if (selMSpv) selMSpv.value = spv || "";
+      updateRtKoorDropdown();
+      const selKoor = document.getElementById("rtFltKoor");
+      if (selKoor) selKoor.value = koor || "";
+      document.getElementById("rtSearch").value = "";
+      switchTab("tunggakan");
+      renderRekapTunggakan();
+      loadMatriksTunggakanV7(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function setRekapTunggakanLembar(lbr) {
+      state.rekapTunggakanLembar = String(lbr);
+      renderRekapTunggakan();
+      loadMatriksTunggakanV7(false);
+    }
+
+    function setRekapTunggakanMode(mode) {
+      state.rekapTunggakanMode = mode;
+      renderRekapTunggakan();
+    }
+
+    function updateRtKoorDropdown() {
+      const spv = document.getElementById("rtFltSpv").value;
+      const el = document.getElementById("rtFltKoor");
+      const cur = el.value;
+      const koors = [...new Set(getTargetRekapRows().filter(r => !spv || r.spv === spv).map(r => r.koordinator))].sort();
+      el.innerHTML = `<option value="">Semua Koordinator</option>` + koors.map(v => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join("");
+      if (koors.includes(cur)) el.value = cur;
+    }
+
+    function onRtFltSpvChange() {
+      const val = document.getElementById("rtFltSpv").value;
+      const mSpv = document.getElementById("rtMatriksSpv");
+      if (mSpv) mSpv.value = val;
+      updateRtKoorDropdown();
+      renderRekapTunggakan();
+      renderMatriksTunggakanV7();
+    }
+
+    function filterRtBySpv(spvName) {
+      const sel = document.getElementById("rtFltSpv");
+      sel.value = sel.value === spvName ? "" : spvName;
+      const mSpv = document.getElementById("rtMatriksSpv");
+      if (mSpv) mSpv.value = sel.value;
+      updateRtKoorDropdown();
+      renderRekapTunggakan();
+      renderMatriksTunggakanV7();
+    }
+
+    function drillRtKoordinator(spvName, koorName) {
+      document.getElementById("rtFltSpv").value = spvName;
+      updateRtKoorDropdown();
+      document.getElementById("rtFltKoor").value = koorName;
+      state.rekapTunggakanMode = "petugas";
+      renderRekapTunggakan();
+    }
+
+    function previewTgl21FromTunggakan() {
+      const selHari = document.getElementById("selHariPantauan");
+      if (state.mode === "bulanan31") {
+        selHari.value = "21";
+        renderAllRekap();
+        showToast("Menampilkan preview posisi Tanggal 21 (Tunggakan Lembar 1 aktif).", 3200);
+      }
+    }
+
+    function openDetailFromTunggakan(spv = "", koor = "", ptg = "", lbr = "") {
+      const hariAktif = Number(document.getElementById("selHariPantauan").value) || 1;
+      const lbrStr = String(lbr || state.rekapTunggakanLembar || "");
+      if (lbrStr === "1" && !isLbr1Active(hariAktif)) {
+        showToast(`Tunggakan Lembar 1 baru aktif mulai Tgl 21 (saat ini Tgl ${hariAktif}). Klik 'Preview Posisi Tgl 21' untuk melihat daftarnya.`, 4200);
+        return;
+      }
+      const { rawSpv, unit } = parseSpvAndUnit(spv);
+      document.getElementById("detUnit").value = unit;
+      onDetUnitChange(true);
+      document.getElementById("detSpv").value = rawSpv;
+      onDetSpvChange(true);
+      document.getElementById("detKoor").value = koor || "";
+      onDetKoorChange(true);
+      document.getElementById("detPtg").value = ptg || "";
+      document.getElementById("detStatus").value = "0";
+      document.getElementById("detLembar").value = (lbrStr === "1" || lbrStr === "2" || lbrStr === "3") ? lbrStr : "";
+      document.getElementById("detDaya").value = "";
+      switchTab("detail");
+      loadDetailPage(1);
+    }
+
+    function renderRekapTunggakan() {
+      const hari = Number(document.getElementById("selHariPantauan").value) || 1;
+      const lbr1Aktif = isLbr1Active(hari);
+      const lbrMode = state.rekapTunggakanLembar || "2";
+      const rows = getTargetRekapRows();
+
+      // Update gaya tombol pill Lembar 1 / 2 / 3+ / Semua
+      const pillStyles = {
+        "1": { id: "btnRtLbr1", active: "px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-white shadow", idle: "px-3 py-1.5 rounded-lg text-xs font-bold border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100", label: "Lembar 1 (Invoice)", bar: "bg-amber-500", badge: "bg-amber-100 text-amber-900" },
+        "2": { id: "btnRtLbr2", active: "px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-600 text-white shadow", idle: "px-3 py-1.5 rounded-lg text-xs font-bold border border-orange-300 bg-orange-50 text-orange-900 hover:bg-orange-100", label: "Lembar 2 (Prioritas Putus)", bar: "bg-orange-500", badge: "bg-orange-100 text-orange-900" },
+        "3": { id: "btnRtLbr3", active: "px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white shadow", idle: "px-3 py-1.5 rounded-lg text-xs font-bold border border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-100", label: "Lembar 3+ (Kritis / Bongkar)", bar: "bg-rose-600", badge: "bg-rose-100 text-rose-900" },
+        "all": { id: "btnRtLbrAll", active: "px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white shadow", idle: "px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-100", label: lbr1Aktif ? "Semua Tunggakan (Lbr 1–3+)" : "Semua Tunggakan Aktif (Lbr 2–3+)", bar: "bg-indigo-600", badge: "bg-slate-200 text-slate-800" }
+      };
+      Object.keys(pillStyles).forEach(k => {
+        const el = document.getElementById(pillStyles[k].id);
+        if (el) el.className = (k === lbrMode) ? pillStyles[k].active : pillStyles[k].idle;
+      });
+      const stInfo = pillStyles[lbrMode] || pillStyles["2"];
+      document.getElementById("rtTitle").textContent = "Rekap Tunggakan – " + stInfo.label;
+      const rtBadge = document.getElementById("rtBadgeLembar");
+      rtBadge.textContent = stInfo.label;
+      rtBadge.className = "text-xs font-bold px-2.5 py-1 rounded-full " + stInfo.badge;
+
+      document.getElementById("rtBannerLbr1Wait").classList.toggle("hidden", !(lbrMode === "1" && !lbr1Aktif));
+
+      // Update tombol mode Koordinator / Petugas
+      const mode = state.rekapTunggakanMode || "koordinator";
+      const btnK = document.getElementById("btnRtModeKoor");
+      const btnP = document.getElementById("btnRtModePtg");
+      const activeModeCls = "px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white";
+      const idleModeCls = "px-3 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100";
+      btnK.className = mode === "koordinator" ? activeModeCls : idleModeCls;
+      btnP.className = mode === "petugas" ? activeModeCls : idleModeCls;
+      document.getElementById("thRtPetugas").classList.toggle("hidden", mode !== "petugas");
+
+      // KPI Total Tunggakan untuk lembar terpilih
+      const totPlgAll = rows.reduce((a, r) => a + (Number(r.total_plg) || 0), 0);
+      const totTagAll = rows.reduce((a, r) => a + (Number(r.total_tagihan) || 0), 0);
+
+      let tPlg = 0, tRp = 0, sL1 = 0, sL2 = 0, sL3 = 0;
+      const activeSpvSet = new Set(), activeKoorSet = new Set(), activePtgSet = new Set();
+      for (const r of rows) {
+        const m = getTunggakanMetricsForRow(r, lbrMode, lbr1Aktif);
+        tPlg += m.plg;
+        tRp += m.rp;
+        sL1 += m.l1p; sL2 += m.l2p; sL3 += m.l3p;
+        if (m.plg > 0 || m.rp > 0) {
+          activeSpvSet.add(r.spv);
+          activeKoorSet.add(r.spv + "||" + r.koordinator);
+          activePtgSet.add(r.spv + "||" + r.koordinator + "||" + r.petugas);
+        }
+      }
+
+      document.getElementById("rtKpiLblRp").textContent = "Nominal Tunggakan (" + (lbrMode === "all" ? "Semua Lbr" : "Lbr " + lbrMode) + ")";
+      document.getElementById("rtKpiRp").textContent = fmtRp(tRp);
+      document.getElementById("rtKpiPorsiTag").textContent = `${totTagAll > 0 ? ((tRp / totTagAll) * 100).toFixed(2) : "0.00"}% terhadap saldo awal`;
+      document.getElementById("rtKpiPlg").textContent = fmtNum(tPlg) + " pelanggan";
+      document.getElementById("rtKpiPorsiPlg").textContent = `${totPlgAll > 0 ? ((tPlg / totPlgAll) * 100).toFixed(2) : "0.00"}% dari total pelanggan`;
+      document.getElementById("rtKpiAvg").textContent = fmtRp(tPlg > 0 ? (tRp / tPlg) : 0);
+      document.getElementById("rtKpiRincianLbr").textContent = `Lbr 1: ${fmtNum(sL1)} | Lbr 2: ${fmtNum(sL2)} | Lbr 3+: ${fmtNum(sL3)}`;
+      document.getElementById("rtKpiSebaran").textContent = `${activeSpvSet.size} Unit`;
+      document.getElementById("rtKpiStruktur").textContent = `${activeKoorSet.size} Koordinator • ${activePtgSet.size} Petugas`;
+
+      // Tabel 1: Rekap Tunggakan Per Unit / SPV
+      const fltSpv = document.getElementById("rtFltSpv").value;
+      const spvAgg = aggregateBy(rows, r => r.spv).map(s => {
+        const m = getTunggakanMetricsForRow(s, lbrMode, lbr1Aktif);
+        return { ...s, tPlg: m.plg, tRp: m.rp, dL1: m.l1p, dL2: m.l2p, dL3: m.l3p };
+      });
+      spvAgg.sort((a, b) => (b.tRp - a.tRp) || (b.tPlg - a.tPlg));
+
+      const tbodySpv = document.getElementById("tbodyRtSpv");
+      if (spvAgg.length === 0 || (tPlg === 0 && tRp === 0)) {
+        tbodySpv.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Tidak ada data tunggakan pada kategori ${escHtml(stInfo.label)}.</td></tr>`;
+        document.getElementById("rtChartWrap").classList.add("hidden");
+      } else {
+        const spvRowsHtml = spvAgg.map((s, idx) => {
+          const porsi = tRp > 0 ? ((s.tRp / tRp) * 100) : 0;
+          const avg = s.tPlg > 0 ? (s.tRp / s.tPlg) : 0;
+          const activeCls = fltSpv === s.spv ? "bg-sky-100/80" : "hover:bg-sky-50";
+          return `
+            <tr onclick="filterRtBySpv('${escHtml(s.spv)}')" class="${activeCls} cursor-pointer transition">
+              <td class="px-3 py-2.5 text-center font-bold text-slate-600">#${idx + 1}</td>
+              <td class="px-3 py-2.5">
+                ${s.unitLabel ? `<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-900 mono font-bold text-[10px] mr-1">${escHtml(s.unitLabel)}</span>` : ""}
+                <span class="font-bold text-sky-900 underline decoration-sky-300">${escHtml(s.spv)}</span>
+              </td>
+              <td class="px-3 py-2.5 text-right mono font-bold text-slate-900">${fmtNum(s.tPlg)}</td>
+              <td class="px-3 py-2.5 text-right mono font-extrabold text-rose-700">${fmtRp(s.tRp)}</td>
+              <td class="px-3 py-2.5 text-right mono font-semibold text-slate-700">${porsi.toFixed(1)}%</td>
+              <td class="px-3 py-2.5 text-right mono text-slate-600">${fmtRp(avg)}</td>
+              <td class="px-3 py-2.5 text-right mono text-[11px] bg-slate-50">
+                <span class="${lbr1Aktif ? 'text-amber-700 font-bold' : 'text-slate-400'}">${fmtNum(s.dL1)}</span> /
+                <span class="text-orange-700 font-bold">${fmtNum(s.dL2)}</span> /
+                <span class="text-rose-700 font-bold">${fmtNum(s.dL3)}</span>
+              </td>
+              <td onclick="event.stopPropagation()" class="px-3 py-2.5 text-center">
+                <button type="button" onclick="openDetailFromTunggakan('${escHtml(s.spv)}','','','${escHtml(lbrMode)}')" class="bg-slate-900 hover:bg-slate-700 text-white text-[11px] font-semibold px-2.5 py-1 rounded">
+                  IDPEL
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        const totalSpvHtml = `
+          <tr class="bg-slate-100 font-extrabold border-t-2 border-slate-300">
+            <td class="px-3 py-2.5 text-center">-</td>
+            <td class="px-3 py-2.5 text-slate-900">TOTAL SEMUA UNIT</td>
+            <td class="px-3 py-2.5 text-right mono">${fmtNum(tPlg)}</td>
+            <td class="px-3 py-2.5 text-right mono text-rose-800">${fmtRp(tRp)}</td>
+            <td class="px-3 py-2.5 text-right mono">100.0%</td>
+            <td class="px-3 py-2.5 text-right mono">${fmtRp(tPlg > 0 ? tRp / tPlg : 0)}</td>
+            <td class="px-3 py-2.5 text-right mono text-[11px] bg-slate-200/60">${fmtNum(sL1)} / ${fmtNum(sL2)} / ${fmtNum(sL3)}</td>
+            <td class="px-3 py-2.5 text-center">-</td>
+          </tr>
+        `;
+        tbodySpv.innerHTML = spvRowsHtml + totalSpvHtml;
+
+        // Grafik Bar Visual Per Unit (seperti index-v7)
+        const maxRpSpv = Math.max(...spvAgg.map(s => s.tRp), 1);
+        document.getElementById("rtChartWrap").classList.remove("hidden");
+        document.getElementById("rtChartBars").innerHTML = spvAgg.map(s => {
+          const w = Math.min(100, Math.max(0, (s.tRp / maxRpSpv) * 100));
+          const pct = tRp > 0 ? ((s.tRp / tRp) * 100).toFixed(1) : "0.0";
+          return `
+            <div class="grid grid-cols-12 items-center gap-2 text-xs">
+              <div class="col-span-3 sm:col-span-2 font-bold text-slate-700 truncate">${escHtml(s.spv)}</div>
+              <div class="col-span-5 sm:col-span-7 bg-slate-200 rounded-full h-3.5 overflow-hidden">
+                <div class="${stInfo.bar} h-3.5 rounded-full transition-all duration-300" style="width:${w}%"></div>
+              </div>
+              <div class="col-span-4 sm:col-span-3 text-right font-bold mono text-[11px]">${fmtRp(s.tRp)} <span class="text-slate-500">(${pct}%)</span></div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      // Tabel 2: Rincian Per Koordinator / Per Petugas
+      const fltKoor = document.getElementById("rtFltKoor").value;
+      const q = document.getElementById("rtSearch").value.trim().toLowerCase();
+      const filtered = rows.filter(r =>
+        (!fltSpv || r.spv === fltSpv) && (!fltKoor || r.koordinator === fltKoor)
+      );
+
+      let list = (mode === "petugas"
+        ? aggregateBy(filtered, r => r.spv + "||" + r.koordinator + "||" + r.petugas)
+        : aggregateBy(filtered, r => r.spv + "||" + r.koordinator)
+      ).map(x => {
+        const m = getTunggakanMetricsForRow(x, lbrMode, lbr1Aktif);
+        return { ...x, tPlg: m.plg, tRp: m.rp, dL1: m.l1p, dL2: m.l2p, dL3: m.l3p };
+      }).filter(x => x.tPlg > 0 || x.tRp > 0);
+
+      if (q) {
+        list = list.filter(x =>
+          x.spv.toLowerCase().includes(q)
+          || x.koordinator.toLowerCase().includes(q)
+          || (mode === "petugas" && x.petugas.toLowerCase().includes(q))
+        );
+      }
+      list.sort((a, b) => (b.tRp - a.tRp) || (b.tPlg - a.tPlg));
+
+      const subTotRp = list.reduce((a, x) => a + x.tRp, 0);
+      const tbodyDet = document.getElementById("tbodyRtDetail");
+      const colSpan = mode === "petugas" ? 9 : 8;
+      if (list.length === 0) {
+        tbodyDet.innerHTML = `<tr><td colspan="${colSpan}" class="px-4 py-6 text-center text-slate-400">Tidak ada rincian tunggakan untuk filter ini.</td></tr>`;
+        return;
+      }
+
+      tbodyDet.innerHTML = list.map((x, idx) => {
+        const porsi = subTotRp > 0 ? ((x.tRp / subTotRp) * 100).toFixed(1) : "0.0";
+        const rowClick = mode === "petugas"
+          ? `onclick="openDetailFromTunggakan('${escHtml(x.spv)}','${escHtml(x.koordinator)}','${escHtml(x.petugas)}','${escHtml(lbrMode)}')"`
+          : `onclick="drillRtKoordinator('${escHtml(x.spv)}','${escHtml(x.koordinator)}')"`;
+        const detBtn = mode === "petugas"
+          ? `openDetailFromTunggakan('${escHtml(x.spv)}','${escHtml(x.koordinator)}','${escHtml(x.petugas)}','${escHtml(lbrMode)}')`
+          : `openDetailFromTunggakan('${escHtml(x.spv)}','${escHtml(x.koordinator)}','','${escHtml(lbrMode)}')`;
+        return `
+          <tr ${rowClick} class="hover:bg-sky-50 cursor-pointer transition">
+            <td class="px-3 py-2 text-center font-bold text-slate-500 mono">#${idx + 1}</td>
+            <td class="px-3 py-2 font-medium text-slate-700">${escHtml(x.spv)}</td>
+            <td class="px-3 py-2 font-semibold ${mode === 'koordinator' ? 'text-sky-800 underline decoration-sky-300' : 'text-slate-900'}">${escHtml(x.koordinator)}</td>
+            ${mode === "petugas" ? `<td class="px-3 py-2 font-bold text-sky-800 underline decoration-sky-300">${escHtml(x.petugas)}</td>` : ""}
+            <td class="px-3 py-2 text-right mono font-bold">${fmtNum(x.tPlg)}</td>
+            <td class="px-3 py-2 text-right mono font-extrabold text-rose-700">${fmtRp(x.tRp)}</td>
+            <td class="px-3 py-2 text-right mono text-slate-600">${porsi}%</td>
+            <td class="px-3 py-2 text-right mono text-[11px] bg-slate-50">${fmtNum(x.dL1)} / ${fmtNum(x.dL2)} / ${fmtNum(x.dL3)}</td>
+            <td onclick="event.stopPropagation()" class="px-3 py-2 text-center">
+              <button type="button" onclick="${detBtn}" class="bg-slate-900 hover:bg-slate-700 text-white text-[11px] font-semibold px-2.5 py-1 rounded">IDPEL</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function exportRekapTunggakanCsv() {
+      const hari = Number(document.getElementById("selHariPantauan").value) || 1;
+      const lbr1Aktif = isLbr1Active(hari);
+      const lbrMode = state.rekapTunggakanLembar || "2";
+      const rows = getTargetRekapRows();
+      if (!rows || rows.length === 0) { showToast("Belum ada data tunggakan untuk diexport."); return; }
+
+      const lines = ["unit,spv,koordinator,petugas,lbr1_plg,lbr1_rp,lbr2_plg,lbr2_rp,lbr3_plg,lbr3_rp,terpilih_plg,terpilih_rp"];
+      for (const r of rows) {
+        const m = getTunggakanMetricsForRow(r, lbrMode, lbr1Aktif);
+        if (m.plg <= 0 && m.rp <= 0) continue;
+        const vals = [
+          r.unit || "", r.raw_spv || r.spv, r.koordinator, r.petugas,
+          m.l1p, lbr1Aktif ? (Number(r.lbr1_rp) || 0) : 0,
+          m.l2p, Number(r.lbr2_rp) || 0,
+          m.l3p, Number(r.lbr3_rp) || 0,
+          m.plg, m.rp
+        ].map(v => `"${String(v ?? "").replace(/"/g, '""')}"`);
+        lines.push(vals.join(","));
+      }
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `Rekap_Tunggakan_Lbr_${lbrMode}_${state.parameter.periode || "bulan"}.csv`;
+      a.click();
+      showToast("CSV Rekap Tunggakan berhasil diunduh.");
+    }
+
+
+    // =========================================================================
+    // MATRIKS HARIAN TUNGGAKAN ALA INDEX-V7 + COPY / SHARE GAMBAR FULL 1 HALAMAN
+    // =========================================================================
+    function getWarnaProgressV7(persen, sisaLbr) {
+      if (sisaLbr === 0 || persen >= 100) return { bg: "#1a73e8", text: "#ffffff" };
+      if (persen >= 91) return { bg: "#34a853", text: "#ffffff" };
+      if (persen >= 61) return { bg: "#f5b82e", text: "#000000" };
+      if (persen >= 21) return { bg: "#d94848", text: "#ffffff" };
+      return { bg: "#262626", text: "#ffffff" };
+    }
+
+    function getPaletKoordinatorV7(idx) {
+      const palet = [
+        { solid: "#f7d972", zebra: "#fcebb6" },
+        { solid: "#8cc665", zebra: "#a8d688" },
+        { solid: "#8eb4e3", zebra: "#a7c5eb" },
+        { solid: "#c5a3e0", zebra: "#e2d1f0" },
+        { solid: "#f4a6a6", zebra: "#fad2d2" }
+      ];
+      return palet[idx % palet.length];
+    }
+
+    function hitungTargetLembarV7(sisaSaldoLembar, startDay, targetEndDay, tglSekarang) {
+      if (sisaSaldoLembar <= 0) return 0;
+      if (tglSekarang < startDay) return 0;
+      if (tglSekarang >= targetEndDay) return sisaSaldoLembar;
+      return Math.ceil(sisaSaldoLembar / (targetEndDay - tglSekarang + 1));
+    }
+
+    function getDaysInActivePeriodMonth() {
+      const p = String(state.parameter.periode || "");
+      const m = p.match(/(20\d{2})[-/](\d{1,2})/);
+      if (m) {
+        return new Date(parseInt(m[1], 10), parseInt(m[2], 10), 0).getDate();
+      }
+      const now = new Date();
+      return new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    }
+
+    function setRekapTunggakanView(viewMode) {
+      state.rekapTunggakanView = viewMode || "gabungan";
+      const ringEl = document.getElementById("panelRtRingkasanWrap");
+      const matEl = document.getElementById("panelRtMatriksV7");
+      if (ringEl) ringEl.classList.toggle("hidden", state.rekapTunggakanView === "matriks");
+      if (matEl) matEl.classList.toggle("hidden", state.rekapTunggakanView === "ringkasan");
+
+      const btns = {
+        gabungan: "btnRtViewGabungan",
+        ringkasan: "btnRtViewRingkasan",
+        matriks: "btnRtViewMatriks"
+      };
+      const actCls = "px-3 py-1 rounded-lg font-bold bg-indigo-700 text-white shadow-sm";
+      const idleCls = "px-3 py-1 rounded-lg font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200";
+      Object.keys(btns).forEach(k => {
+        const b = document.getElementById(btns[k]);
+        if (b) b.className = (k === state.rekapTunggakanView) ? actCls : idleCls;
+      });
+      if (state.rekapTunggakanView !== "ringkasan") {
+        loadMatriksTunggakanV7(false);
+      }
+    }
+
+    function onRtMatriksSpvChange() {
+      const val = document.getElementById("rtMatriksSpv").value;
+      const selRing = document.getElementById("rtFltSpv");
+      if (selRing) selRing.value = val;
+      updateRtKoorDropdown();
+      renderRekapTunggakan();
+      renderMatriksTunggakanV7();
+    }
+
+    function drillMatriksV7Row(level, spv, koor, ptg) {
+      const lbrMode = state.rekapTunggakanLembar || "2";
+      if (level === "spv") {
+        document.getElementById("rtMatriksSpv").value = spv;
+        document.getElementById("rtFltSpv").value = spv;
+        document.getElementById("rtMatriksLevel").value = "petugas";
+        updateRtKoorDropdown();
+        renderRekapTunggakan();
+        renderMatriksTunggakanV7();
+      } else if (level === "koordinator") {
+        document.getElementById("rtMatriksSpv").value = spv;
+        document.getElementById("rtFltSpv").value = spv;
+        updateRtKoorDropdown();
+        document.getElementById("rtFltKoor").value = koor;
+        document.getElementById("rtMatriksLevel").value = "petugas";
+        renderRekapTunggakan();
+        renderMatriksTunggakanV7();
+      } else {
+        openDetailFromTunggakan(spv, koor, ptg, lbrMode);
+      }
+    }
+
+    async function loadMatriksTunggakanV7(forceRefresh = false) {
+      if (state.rekapTunggakanView === "ringkasan") return;
+      const area = document.getElementById("rtMatriksArea");
+      if (!area) return;
+      if (!state.url || !state.key) {
+        area.innerHTML = `<div class="py-6 text-center text-xs text-slate-400">Hubungkan Supabase terlebih dahulu untuk memuat Matriks Harian.</div>`;
+        return;
+      }
+
+      const lbrMode = state.rekapTunggakanLembar || "2";
+      const hari = Number(document.getElementById("selHariPantauan").value) || 1;
+      if (lbrMode === "1" && !isLbr1Active(hari)) {
+        area.innerHTML = `<div class="py-6 text-center text-xs text-amber-800 bg-amber-50 rounded-lg border border-amber-200">Tunggakan <strong>Lembar 1</strong> otomatis aktif mulai <strong>Tgl 21</strong>. Klik tombol <strong>Preview Posisi Tgl 21</strong> di atas jika ingin melihat matriksnya.</div>`;
+        return;
+      }
+
+      if (!forceRefresh && state.matriksCache[lbrMode]) {
+        renderMatriksTunggakanV7();
+        return;
+      }
+
+      area.innerHTML = `<div class="py-8 text-center text-xs text-slate-500"><span class="spinner mr-2 align-middle"></span> Menghitung Matriks Harian di server Supabase...</div>`;
+      try {
+        const pLembar = lbrMode === "all" ? 0 : parseInt(lbrMode, 10);
+        const data = await sbRpc("rpc_matriks_tunggakan_harian", { p_lembar: pLembar });
+        state.matriksRpcMissing = false;
+        state.matriksCache[lbrMode] = (data || []).map(r => {
+          const unitClean = String(r.unit || "").trim() || "TANPA UNIT";
+          const rawSpv = String(r.spv || "").trim() || "TANPA SPV";
+          const displaySpv = (rawSpv === "TANPA SPV" && unitClean !== "TANPA UNIT") ? `TANPA SPV (${unitClean})` : rawSpv;
+          return {
+            ...r,
+            unit: unitClean,
+            raw_spv: rawSpv,
+            spv: displaySpv,
+            koordinator: String(r.koordinator || "").trim() || "TANPA KOORD",
+            petugas: String(r.petugas || "").trim() || "TANPA PETUGAS"
+          };
+        });
+        renderMatriksTunggakanV7();
+      } catch (err) {
+        const msg = String(err.message || "");
+        if (msg.includes("rpc_matriks_tunggakan_harian") || msg.includes("404") || msg.includes("PGRST202")) {
+          state.matriksRpcMissing = true;
+          area.innerHTML = `<div class="p-4 text-xs bg-amber-50 border border-amber-300 rounded-lg text-amber-950 text-left space-y-1">
+            <div class="font-bold">⚠️ Fungsi SQL <code>rpc_matriks_tunggakan_harian</code> belum dipasang di Supabase.</div>
+            <div>Jalankan skrip SQL <strong>Matriks Harian Tunggakan</strong> satu kali di menu <strong>SQL Editor</strong> Supabase, lalu klik tombol <strong>🔄 Refresh Matriks</strong>.</div>
+          </div>`;
+        } else {
+          area.innerHTML = `<div class="p-4 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg">Gagal memuat matriks: ${escHtml(msg)}</div>`;
+        }
+      }
+    }
+
+    function buildMatriksAggregatedRowsV7() {
+      const lbrMode = state.rekapTunggakanLembar || "2";
+      const rawRows = (state.matriksCache[lbrMode] || []).filter(r => !isPlnRow(r));
+      const fltSpv = document.getElementById("rtMatriksSpv").value;
+      const fltKoor = document.getElementById("rtFltKoor").value;
+      const levelSel = document.getElementById("rtMatriksLevel").value;
+      const effLevel = levelSel === "auto" ? (fltSpv ? "petugas" : "spv") : levelSel;
+
+      const filtered = rawRows.filter(r =>
+        (!fltSpv || r.spv === fltSpv) && (!fltKoor || r.koordinator === fltKoor)
+      );
+
+      const map = new Map();
+      for (const r of filtered) {
+        const key = effLevel === "spv"
+          ? r.spv
+          : (effLevel === "koordinator" ? `${r.spv}||${r.koordinator}` : `${r.spv}||${r.koordinator}||${r.petugas}`);
+        if (!map.has(key)) {
+          map.set(key, {
+            unitSet: new Set(),
+            spv: r.spv,
+            koordinator: effLevel === "spv" ? r.spv : r.koordinator,
+            petugas: effLevel === "spv" ? r.spv : (effLevel === "koordinator" ? r.koordinator : r.petugas),
+            j_total: 0,
+            rp_total: 0,
+            j_sisa: 0,
+            rp_sisa: 0,
+            lunas_harian: {},
+            max_tgl_lunas: 0
+          });
+        }
+        const a = map.get(key);
+        if (r.unit && r.unit !== "TANPA UNIT") a.unitSet.add(r.unit);
+        a.j_total += Number(r.total_lbr) || 0;
+        a.rp_total += Number(r.total_rp) || 0;
+        a.j_sisa += Number(r.sisa_lbr) || 0;
+        a.rp_sisa += Number(r.sisa_rp) || 0;
+        const mh = Number(r.max_hari_lunas) || 0;
+        if (mh > a.max_tgl_lunas) a.max_tgl_lunas = mh;
+        const lh = r.lunas_harian || {};
+        for (const dKey of Object.keys(lh)) {
+          const dNum = parseInt(dKey, 10);
+          if (!isNaN(dNum) && dNum >= 1 && dNum <= 31) {
+            a.lunas_harian[dNum] = (a.lunas_harian[dNum] || 0) + (Number(lh[dKey]) || 0);
+          }
+        }
+      }
+
+      const list = Array.from(map.values()).filter(x => x.j_total > 0 || x.rp_total > 0);
+      list.sort((a, b) => {
+        if (effLevel === "spv") return a.spv.localeCompare(b.spv);
+        if (a.spv !== b.spv) return a.spv.localeCompare(b.spv);
+        if (a.koordinator !== b.koordinator) return a.koordinator.localeCompare(b.koordinator);
+        return a.petugas.localeCompare(b.petugas);
+      });
+
+      return { list, effLevel };
+    }
+
+    function renderMatriksTunggakanV7() {
+      const area = document.getElementById("rtMatriksArea");
+      if (!area) return;
+
+      const lbrMode = state.rekapTunggakanLembar || "2";
+      const hariPantauan = Number(document.getElementById("selHariPantauan").value) || 1;
+      if (lbrMode === "1" && !isLbr1Active(hariPantauan)) {
+        area.innerHTML = `<div class="py-6 text-center text-xs text-amber-800 bg-amber-50 rounded-lg border border-amber-200">Tunggakan <strong>Lembar 1</strong> otomatis aktif mulai <strong>Tgl 21</strong>. Klik <strong>Preview Posisi Tgl 21</strong> untuk mengintip matriksnya.</div>`;
+        return;
+      }
+
+      if (!state.matriksCache[lbrMode]) {
+        if (!state.matriksRpcMissing) loadMatriksTunggakanV7(false);
+        return;
+      }
+
+      const { list, effLevel } = buildMatriksAggregatedRowsV7();
+      const lbrLbl = lbrMode === "all" ? "SEMUA LEMBAR" : (lbrMode === "3" ? "LEMBAR 3+" : "LEMBAR " + lbrMode);
+      const fltSpv = document.getElementById("rtMatriksSpv").value;
+      const lvlLbl = effLevel === "spv" ? "Per Unit / SPV" : (effLevel === "koordinator" ? "Per Koordinator" : "Per Petugas");
+      document.getElementById("rtMatriksTitle").textContent =
+        `Matriks Harian ${lbrLbl} – ${lvlLbl}${fltSpv ? " (" + fltSpv + ")" : " (5 Unit)"}`;
+
+      if (list.length === 0) {
+        area.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">Tidak ada data tunggakan pada filter & lembar ini.</div>`;
+        return;
+      }
+
+      const lastDay = getDaysInActivePeriodMonth();
+      const startDay = lbrMode === "1" ? 21 : 1;
+      const targetEndDay = lbrMode === "1" ? lastDay : 20;
+      const displayEndDay = lastDay;
+      const numDays = displayEndDay - startDay + 1;
+
+      const sumHarianGlobal = {};
+      list.forEach(p => {
+        Object.keys(p.lunas_harian).forEach(d => {
+          sumHarianGlobal[d] = (sumHarianGlobal[d] || 0) + p.lunas_harian[d];
+        });
+      });
+
+      const groupField = effLevel === "spv" ? null : (effLevel === "koordinator" ? "spv" : "koordinator");
+      const countPerGroup = {};
+      if (groupField) {
+        list.forEach(p => {
+          const gKey = p[groupField] || "-";
+          countPerGroup[gKey] = (countPerGroup[gKey] || 0) + 1;
+        });
+      }
+
+      const colGroupHdr = effLevel === "koordinator" ? "UNIT / SPV" : "KOORDINATOR";
+      const colMainHdr = effLevel === "spv" ? "UNIT / SPV" : (effLevel === "koordinator" ? "KOORDINATOR" : "PETUGAS");
+      const leftColsSpan = groupField ? 3 : 2;
+
+      let h = `<table id="tblMatriksV7" class="table-rekap-v7" style="font-size:11.5px;">
+        <thead style="position:sticky;top:0;z-index:4;">
+          <tr>
+            <th rowspan="2">NO</th>
+            ${groupField ? `<th rowspan="2">${colGroupHdr}</th>` : ""}
+            <th rowspan="2" class="freeze-col-v7">${colMainHdr}</th>
+            <th colspan="2" class="th-mint">TOTAL SALDO</th>
+            <th colspan="2" class="th-mint">SALDO SAAT INI</th>
+            <th rowspan="2" class="th-mint">TARGET HARI INI</th>
+            <th colspan="${numDays}" class="th-green">JUMLAH LUNAS TANGGAL</th>
+            <th rowspan="2" class="th-green">PROGRES TOTAL</th>
+            <th rowspan="2" class="th-green">TANGGAL NIHIL</th>
+          </tr>
+          <tr>
+            <th class="th-mint">LEMBAR</th>
+            <th class="th-mint">RUPIAH</th>
+            <th class="th-mint">LEMBAR</th>
+            <th class="th-mint">RUPIAH</th>`;
+      for (let i = startDay; i <= displayEndDay; i++) h += `<th class="th-green">${i}</th>`;
+      h += `</tr></thead><tbody>`;
+
+      let no = 1;
+      let sumTotalLbr = 0, sumTotalRp = 0, sumSisaLbr = 0, sumSisaRp = 0;
+      let sumTargetHarian = 0, globalMaxTglLunas = 0;
+      let lastGroup = null, idxPalet = -1, toggleBaris = 0;
+
+      list.forEach(p => {
+        const gVal = groupField ? (p[groupField] || "-") : p.spv;
+        let isFirstOfGroup = false;
+        if (gVal !== lastGroup) {
+          lastGroup = gVal;
+          idxPalet++;
+          toggleBaris = 0;
+          isFirstOfGroup = true;
+        }
+        const palet = getPaletKoordinatorV7(idxPalet);
+        const bgRow = (toggleBaris++ % 2 === 0) ? palet.zebra : "#ffffff";
+
+        const progress = p.j_total > 0 ? Math.round(((p.j_total - p.j_sisa) / p.j_total) * 100) : 0;
+        sumTotalLbr += p.j_total;
+        sumTotalRp += p.rp_total;
+        sumSisaLbr += p.j_sisa;
+        sumSisaRp += p.rp_sisa;
+        globalMaxTglLunas = Math.max(globalMaxTglLunas, p.max_tgl_lunas);
+
+        const targetDinamis = hitungTargetLembarV7(p.j_sisa, startDay, targetEndDay, hariPantauan);
+        sumTargetHarian += targetDinamis;
+
+        const wTotal = getWarnaProgressV7(progress, p.j_sisa);
+        const tglNihil = p.j_sisa === 0 ? (p.max_tgl_lunas > 0 ? String(p.max_tgl_lunas) : "SELESAI") : "BELUM";
+
+        const cellGroup = (groupField && isFirstOfGroup)
+          ? `<td rowspan="${countPerGroup[gVal]}" style="background-color:${palet.solid};color:#0f172a;font-weight:700;">${escHtml(gVal)}</td>`
+          : "";
+
+        const clickCall = `drillMatriksV7Row('${effLevel}','${escHtml(p.spv)}','${escHtml(p.koordinator)}','${escHtml(p.petugas)}')`;
+
+        h += `<tr class="v7-clickable" onclick="${clickCall}">
+          <td style="background-color:#d9e2ef;color:#0f172a;font-weight:600;">${no++}</td>
+          ${cellGroup}
+          <td class="freeze-col-v7" style="text-align:left;background-color:${bgRow};color:#0f172a;font-weight:700;">${escHtml(p.petugas)}</td>
+          <td style="background-color:${bgRow};color:#0f172a;font-weight:600;">${fmtNum(p.j_total)}</td>
+          <td style="text-align:right;background-color:${bgRow};color:#0f172a;font-weight:600;">${fmtRp(p.rp_total)}</td>
+          <td style="background-color:${wTotal.bg};color:${wTotal.text};font-weight:700;">${fmtNum(p.j_sisa)}</td>
+          <td style="text-align:right;background-color:${wTotal.bg};color:${wTotal.text};font-weight:700;">${fmtRp(p.rp_sisa)}</td>
+          <td style="background-color:${bgRow};color:#1d4ed8;font-weight:800;font-size:12.5px;">${fmtNum(targetDinamis)}</td>`;
+
+        let sisaSimulasi = p.j_total;
+        for (let d = 1; d < startDay; d++) {
+          if (p.lunas_harian[d]) sisaSimulasi -= p.lunas_harian[d];
+        }
+        for (let i = startDay; i <= displayEndDay; i++) {
+          const val = p.lunas_harian[i] || 0;
+          const targetSimulasi = sisaSimulasi > 0
+            ? (i >= targetEndDay ? sisaSimulasi : Math.ceil(sisaSimulasi / (targetEndDay - i + 1)))
+            : 0;
+          const persen = targetSimulasi > 0 ? Math.round((val / targetSimulasi) * 100) : (val > 0 ? 100 : 0);
+          const wHarian = (p.j_sisa === 0 && i >= p.max_tgl_lunas)
+            ? { bg: "#1a73e8", text: "#ffffff" }
+            : getWarnaProgressV7(persen, 1);
+          h += `<td style="background-color:${wHarian.bg};color:${wHarian.text};">${val}</td>`;
+          sisaSimulasi -= val;
+        }
+
+        h += `<td style="background-color:${wTotal.bg};color:${wTotal.text};font-weight:700;">${progress}%</td>
+              <td style="background-color:${bgRow};color:#0f172a;font-weight:700;">${tglNihil}</td>
+            </tr>`;
+      });
+
+      const totalProgress = sumTotalLbr > 0 ? Math.round(((sumTotalLbr - sumSisaLbr) / sumTotalLbr) * 100) : 0;
+      const wGrand = getWarnaProgressV7(totalProgress, sumSisaLbr);
+      const globalTglNihil = sumSisaLbr === 0 ? (globalMaxTglLunas > 0 ? String(globalMaxTglLunas) : "SELESAI") : "BELUM";
+
+      h += `<tr class="v7-clickable" onclick="openDetailFromTunggakan(document.getElementById('rtMatriksSpv').value,'','','${escHtml(lbrMode)}')" style="background-color:#5ce1e6;color:#0f172a;font-weight:800;border-top:2px solid #0f172a;">
+        <td colspan="${leftColsSpan}" class="freeze-col-v7" style="background-color:#5ce1e6;color:#0f172a;">JUMLAH KESELURUHAN</td>
+        <td style="background-color:#5ce1e6;color:#0f172a;">${fmtNum(sumTotalLbr)}</td>
+        <td style="text-align:right;background-color:#5ce1e6;color:#0f172a;">${fmtRp(sumTotalRp)}</td>
+        <td style="background-color:${wGrand.bg};color:${wGrand.text};">${fmtNum(sumSisaLbr)}</td>
+        <td style="text-align:right;background-color:${wGrand.bg};color:${wGrand.text};">${fmtRp(sumSisaRp)}</td>
+        <td style="background-color:#5ce1e6;color:#0f172a;font-size:12.5px;">${fmtNum(sumTargetHarian)}</td>`;
+
+      let globalSisaSim = sumTotalLbr;
+      for (let d = 1; d < startDay; d++) {
+        if (sumHarianGlobal[d]) globalSisaSim -= sumHarianGlobal[d];
+      }
+      for (let i = startDay; i <= displayEndDay; i++) {
+        const val = sumHarianGlobal[i] || 0;
+        const targetSim = globalSisaSim > 0
+          ? (i >= targetEndDay ? globalSisaSim : Math.ceil(globalSisaSim / (targetEndDay - i + 1)))
+          : 0;
+        const persen = targetSim > 0 ? Math.round((val / targetSim) * 100) : (val > 0 ? 100 : 0);
+        const wTotHarian = (sumSisaLbr === 0 && i >= globalMaxTglLunas)
+          ? { bg: "#1a73e8", text: "#ffffff" }
+          : getWarnaProgressV7(persen, 1);
+        h += `<td style="background-color:${wTotHarian.bg};color:${wTotHarian.text};">${val}</td>`;
+        globalSisaSim -= val;
+      }
+
+      h += `<td style="background-color:${wGrand.bg};color:${wGrand.text};">${totalProgress}%</td>
+            <td style="background-color:#5ce1e6;color:#0f172a;">${globalTglNihil}</td>
+          </tr></tbody></table>`;
+
+      area.innerHTML = h;
+    }
+
+    function exportMatriksV7Excel() {
+      const tbl = document.getElementById("tblMatriksV7");
+      if (!tbl) { showToast("Belum ada tabel matriks untuk diexport."); return; }
+      const lbrMode = state.rekapTunggakanLembar || "2";
+      const spv = (document.getElementById("rtMatriksSpv").value || "5Unit").replace(/\s+/g, "_");
+      const wb = XLSX.utils.table_to_book(tbl, { sheet: "Matriks_Lbr_" + lbrMode });
+      XLSX.writeFile(wb, `Matriks_Tunggakan_Lbr${lbrMode}_${spv}_${state.parameter.periode || "bulan"}.xlsx`);
+      showToast("Excel Matriks Harian berhasil diunduh.");
+    }
+
+    // COPY / SHARE GAMBAR MATRIKS REKAP FULL 1 HALAMAN (UTUH TANPA TERPOTONG SCROLL)
+    let lastGeneratedBlobRekap = null;
+    let lastGeneratedDataUrlRekap = "";
+    let lastGeneratedFileNameRekap = "Rekap_Tunggakan.png";
+    let timerHintFullscreen = null;
+
+    async function copyGambarMatriksV7() {
+      const tblOrig = document.getElementById("tblMatriksV7");
+      if (!tblOrig) {
+        showToast("Matriks Harian belum termuat. Pastikan mode Matriks aktif & data tersedia.", 3500);
+        return;
+      }
+      if (typeof html2canvas !== "function") {
+        alert("Library html2canvas belum selesai dimuat. Periksa koneksi internet lalu coba lagi.");
+        return;
+      }
+
+      const btn = document.getElementById("btnCopyGambarMatriks");
+      const origTxt = btn ? btn.innerHTML : "";
+      if (btn) { btn.disabled = true; btn.innerHTML = "⏳ Memotret Full 1 Halaman..."; }
+
+      const wrapper = document.createElement("div");
+      try {
+        wrapper.style.position = "fixed";
+        wrapper.style.left = "-99999px";
+        wrapper.style.top = "0";
+        wrapper.style.background = "#f0f4f8";
+        wrapper.style.padding = "18px 20px";
+        wrapper.style.fontFamily = "'Segoe UI', system-ui, -apple-system, sans-serif";
+        wrapper.style.color = "#1e293b";
+        wrapper.style.zIndex = "-1";
+
+        const lbrMode = state.rekapTunggakanLembar || "2";
+        const lbrLbl = lbrMode === "all" ? "SEMUA LEMBAR" : (lbrMode === "3" ? "LEMBAR 3+" : "LEMBAR " + lbrMode);
+        const spvLbl = document.getElementById("rtMatriksSpv").value || "SEMUA 5 UNIT";
+        const hari = document.getElementById("selHariPantauan").value || "1";
+        const nowStr = new Date().toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+        const hdr = document.createElement("div");
+        hdr.style.textAlign = "center";
+        hdr.style.marginBottom = "12px";
+        hdr.innerHTML =
+          `<div style="font-size:19px;font-weight:800;color:#0f172a;">⚡ REKAP TUNGGAKAN ${escHtml(lbrLbl)} — ULP KLATEN (${escHtml(spvLbl)})</div>` +
+          `<div style="display:inline-block;margin-top:4px;padding:3px 14px;background:#ffffff;border:1px solid #cbd5e1;border-radius:20px;font-size:11.5px;color:#475569;font-weight:600;">Periode: ${escHtml(state.parameter.periode || "-")} &bull; Pantauan Tgl ${escHtml(hari)} &bull; Dicetak: ${escHtml(nowStr)} WIB</div>`;
+        wrapper.appendChild(hdr);
+
+        const legOrig = document.getElementById("rtMatriksLegend");
+        if (legOrig) {
+          wrapper.appendChild(legOrig.cloneNode(true));
+        }
+
+        const tblClone = tblOrig.cloneNode(true);
+        tblClone.querySelectorAll(".freeze-col-v7, thead").forEach(el => {
+          el.style.position = "static";
+          el.style.boxShadow = "none";
+        });
+        wrapper.appendChild(tblClone);
+        document.body.appendChild(wrapper);
+
+        const naturalW = Math.max(tblClone.scrollWidth + 44, 1180);
+        wrapper.style.width = naturalW + "px";
+        await new Promise(r => setTimeout(r, 60));
+
+        const canvas = await html2canvas(wrapper, {
+          scale: 2,
+          backgroundColor: "#f0f4f8",
+          useCORS: true,
+          logging: false,
+          width: wrapper.scrollWidth,
+          height: wrapper.scrollHeight,
+          windowWidth: wrapper.scrollWidth + 50,
+          windowHeight: wrapper.scrollHeight + 50
+        });
+
+        lastGeneratedFileNameRekap = `Rekap_Tunggakan_Lbr${lbrMode}_${spvLbl.replace(/\s+/g, "_")}_${getTodayIsoLocal()}.png`;
+        lastGeneratedDataUrlRekap = canvas.toDataURL("image/png");
+        lastGeneratedBlobRekap = await new Promise(resolve => canvas.toBlob(resolve, "image/png", 1.0));
+
+        let copied = false;
+        if (navigator.clipboard && window.ClipboardItem && lastGeneratedBlobRekap) {
+          try {
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": lastGeneratedBlobRekap })]);
+            copied = true;
+          } catch (clipErr) { /* fallback ke modal */ }
+        }
+
+        tampilkanModalPreviewGambar(`📸 Gambar Rekap ${lbrLbl} (${spvLbl})`, lastGeneratedDataUrlRekap, copied);
+      } catch (err) {
+        alert("Gagal membuat gambar rekap: " + err.message);
+      } finally {
+        if (wrapper.parentNode) wrapper.parentNode.removeChild(wrapper);
+        if (btn) { btn.disabled = false; btn.innerHTML = origTxt; }
+      }
+    }
+
+    function tampilkanModalPreviewGambar(judul, dataUrl, sudahTerCopy) {
+      document.getElementById("judulPreviewGambarModal").textContent = judul;
+      document.getElementById("imgPreviewRekap").src = dataUrl;
+      const statusEl = document.getElementById("statusCopyGambarModal");
+      const isApk = Boolean(window.AppInventor);
+
+      document.getElementById("btnModalCopyImg").classList.toggle("hidden", isApk);
+      document.getElementById("btnModalShareImg").classList.toggle("hidden", isApk);
+      document.getElementById("btnModalDownloadImg").classList.toggle("hidden", isApk);
+
+      if (isApk) {
+        statusEl.innerHTML = `<div class="bg-amber-100 border border-amber-300 text-amber-950 rounded-lg py-1.5 px-2.5 font-bold">📱 Mode APK: Klik <strong>Layar Penuh (Siap Screenshot)</strong> untuk mengambil gambar bersih tanpa tombol.</div>`;
+      } else if (sudahTerCopy) {
+        statusEl.innerHTML = `<div class="bg-emerald-100 border border-emerald-300 text-emerald-900 rounded-lg py-1.5 px-2.5 font-bold">✅ Gambar SUDAH TER-COPY ke Clipboard! Tinggal tekan <strong>Ctrl + V (Paste)</strong> di grup WhatsApp.</div>`;
+      } else {
+        statusEl.innerHTML = `<div class="bg-sky-100 border border-sky-300 text-sky-900 rounded-lg py-1.5 px-2.5 font-bold">📸 Gambar siap! Klik <strong>Copy Gambar</strong>, <strong>Share Langsung (HP)</strong>, atau <strong>Download PNG</strong>.</div>`;
+      }
+
+      const m = document.getElementById("modalPreviewGambar");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function closeModalPreviewGambar() {
+      const m = document.getElementById("modalPreviewGambar");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+
+    async function salinUlangGambarDariModal() {
+      const statusEl = document.getElementById("statusCopyGambarModal");
+      if (!lastGeneratedBlobRekap) return;
+      try {
+        if (navigator.clipboard && window.ClipboardItem) {
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": lastGeneratedBlobRekap })]);
+          statusEl.innerHTML = `<div class="bg-emerald-100 border border-emerald-300 text-emerald-900 rounded-lg py-1.5 px-2.5 font-bold">✅ Berhasil di-Copy! Tekan <strong>Ctrl+V</strong> di WhatsApp.</div>`;
+        } else {
+          throw new Error("Browser tidak mendukung Copy Gambar langsung. Gunakan Share atau Download PNG.");
+        }
+      } catch (err) {
+        statusEl.innerHTML = `<div class="bg-amber-100 border border-amber-300 text-amber-950 rounded-lg py-1.5 px-2.5 font-bold">⚠️ ${escHtml(err.message)}</div>`;
+      }
+    }
+
+    async function bagikanGambarDariModal() {
+      if (!lastGeneratedBlobRekap) return;
+      const file = new File([lastGeneratedBlobRekap], lastGeneratedFileNameRekap, { type: "image/png" });
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: "Rekap Tunggakan ULP Klaten" });
+          return;
+        } catch (err) {
+          if (err.name === "AbortError") return;
+        }
+      }
+      unduhGambarDariModal();
+    }
+
+    function unduhGambarDariModal() {
+      if (!lastGeneratedDataUrlRekap) return;
+      const a = document.createElement("a");
+      a.href = lastGeneratedDataUrlRekap;
+      a.download = lastGeneratedFileNameRekap;
+      a.click();
+    }
+
+    function bukaModeLayarPenuhGambar() {
+      if (!lastGeneratedDataUrlRekap) return;
+      const ov = document.getElementById("overlayLayarPenuhGambar");
+      const img = document.getElementById("imgFullscreenPreview");
+      const hint = document.getElementById("hintFullscreenClose");
+      img.src = lastGeneratedDataUrlRekap;
+      ov.classList.remove("hidden");
+      ov.classList.add("flex");
+      hint.classList.remove("hidden");
+      clearTimeout(timerHintFullscreen);
+      timerHintFullscreen = setTimeout(() => hint.classList.add("hidden"), 2200);
+    }
+
+    function tutupModeLayarPenuhGambar() {
+      const ov = document.getElementById("overlayLayarPenuhGambar");
+      ov.classList.add("hidden");
+      ov.classList.remove("flex");
+    }
+
     // =========================================================================
     // INIT
     // =========================================================================
@@ -4893,6 +6495,9 @@
         document.getElementById("selAcuanTarget").value = state.acuanTarget;
       }
       renderAllRekap();
+      if (!document.getElementById("sec-tunggakan").classList.contains("hidden")) {
+        loadMatriksTunggakanV7(false);
+      }
     });
 
     window.addEventListener("DOMContentLoaded", () => {
