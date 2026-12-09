@@ -648,7 +648,7 @@
       <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="rtTitle" class="text-base font-bold text-slate-900">Rekap Tunggakan – Lembar 2</h2>
-          <p id="rtSubtitle" class="text-xs text-slate-500">Rekap tunggakan per Unit / SPV, Koordinator, dan Petugas (klik baris untuk drill-down hingga Detail IDPEL).</p>
+          <p id="rtSubtitle" class="text-xs text-slate-500">Rekap tunggakan per Unit / SPV, Koordinator, dan Petugas. Klik baris untuk melihat rincian hingga Detail Pelanggan (IDPEL).</p>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
           <button id="btnRtLbr1" onclick="setRekapTunggakanLembar('1')" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 transition">Lembar 1</button>
@@ -665,17 +665,17 @@
         </div>
       </div>
 
-      <!-- PILIHAN MODE TAMPILAN: KEDUANYA / RINGKASAN / MATRIKS HARIAN ALA V7 -->
+      <!-- PILIHAN MODE TAMPILAN REKAP -->
       <div class="bg-white rounded-xl px-4 py-2.5 shadow-sm border border-indigo-200 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex flex-wrap items-center gap-1.5">
-          <span class="font-bold text-indigo-950 uppercase mr-1">Tampilan Rekap:</span>
-          <button id="btnRtViewGabungan" onclick="setRekapTunggakanView('gabungan')" class="px-3 py-1 rounded-lg font-bold bg-indigo-700 text-white shadow-sm">Ringkasan + Matriks v7</button>
-          <button id="btnRtViewRingkasan" onclick="setRekapTunggakanView('ringkasan')" class="px-3 py-1 rounded-lg font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Ringkasan 5 Unit Saja</button>
-          <button id="btnRtViewMatriks" onclick="setRekapTunggakanView('matriks')" class="px-3 py-1 rounded-lg font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Matriks Harian (ala v7) Saja</button>
+          <span class="font-bold text-indigo-950 uppercase mr-1">Tampilan:</span>
+          <button id="btnRtViewGabungan" onclick="setRekapTunggakanView('gabungan')" class="px-3 py-1 rounded-lg font-bold bg-indigo-700 text-white shadow-sm">Lengkap (Ringkasan &amp; Harian)</button>
+          <button id="btnRtViewRingkasan" onclick="setRekapTunggakanView('ringkasan')" class="px-3 py-1 rounded-lg font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Ringkasan Unit</button>
+          <button id="btnRtViewMatriks" onclick="setRekapTunggakanView('matriks')" class="px-3 py-1 rounded-lg font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Rekap Harian</button>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button id="btnCopyGambarMatriks" onclick="copyGambarMatriksV7()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg shadow-sm">
-            📸 Copy Gambar Rekap (v7)
+            📸 Copy Gambar Rekap
           </button>
         </div>
       </div>
@@ -714,9 +714,9 @@
         </div>
       </div>
 
-      <!-- WRAPPER RINGKASAN 5 UNIT (REKAP V18) -->
+      <!-- WRAPPER RINGKASAN UNIT -->
       <div id="panelRtRingkasanWrap" class="space-y-5">
-      <!-- TABEL 1: REKAP TUNGGAKAN PER UNIT / SPV + BAR CHART VISUAL (SEPERTI INDEX-V7) -->
+      <!-- TABEL 1: REKAP TUNGGAKAN PER UNIT / SPV + GRAFIK VISUAL -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
         <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -745,7 +745,7 @@
           </table>
         </div>
 
-        <!-- GRAFIK PROGRES VISUAL PER UNIT (SEPERTI INDEX-V7) -->
+        <!-- GRAFIK PROGRES VISUAL PER UNIT -->
         <div id="rtChartWrap" class="p-4 bg-slate-50 border-t border-slate-200 hidden">
           <h4 class="text-xs font-bold text-slate-600 uppercase mb-3">Visualisasi Porsi Nominal Tunggakan Per Unit</h4>
           <div id="rtChartBars" class="space-y-2.5"></div>
@@ -791,28 +791,28 @@
       </div>
       </div>
 
-      <!-- PANEL MATRIKS HARIAN ALA INDEX-V7 (WARNA INDIKATOR % TARGET & LUNAS PER TANGGAL) -->
+      <!-- PANEL REKAP HARIAN PER TANGGAL -->
       <div id="panelRtMatriksV7" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
         <div class="p-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 id="rtMatriksTitle" class="text-sm font-bold text-slate-900 uppercase">Matriks Harian Tunggakan &amp; Lunas Per Tanggal (Gaya v7)</h3>
-            <p class="text-[11px] text-slate-500">Menampilkan Total Saldo, Saldo Saat Ini, Target Hari Ini dinamis, Jumlah Lunas per Tanggal (1–31 / 21–31), Progres Total, dan Tanggal Nihil. Klik baris untuk drill-down hingga Detail IDPEL.</p>
+            <h3 id="rtMatriksTitle" class="text-sm font-bold text-slate-900 uppercase">Rekap Harian Tunggakan &amp; Pelunasan Per Tanggal</h3>
+            <p class="text-[11px] text-slate-500">Menampilkan Total Saldo, Saldo Saat Ini, Target Hari Ini, Jumlah Lunas per Tanggal, Progres Total, dan Tanggal Nihil. Klik baris untuk melihat rincian hingga Detail Pelanggan (IDPEL).</p>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 text-xs">
             <select id="rtMatriksLevel" onchange="renderMatriksTunggakanV7()" class="border border-indigo-300 rounded-lg px-2.5 py-1.5 bg-white font-bold text-indigo-950">
-              <option value="auto">Level: Otomatis (Unit &rarr; Petugas)</option>
-              <option value="spv">Level: Per Unit / SPV (5 Baris)</option>
-              <option value="koordinator">Level: Per Koordinator</option>
-              <option value="petugas">Level: Per Petugas (Blok Koord)</option>
+              <option value="auto">Tampilkan: Otomatis (Unit &rarr; Petugas)</option>
+              <option value="spv">Tampilkan: Per Unit / SPV</option>
+              <option value="koordinator">Tampilkan: Per Koordinator</option>
+              <option value="petugas">Tampilkan: Per Petugas</option>
             </select>
             <select id="rtMatriksSpv" onchange="onRtMatriksSpvChange()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-semibold">
               <option value="">Semua Unit / SPV</option>
             </select>
-            <button onclick="loadMatriksTunggakanV7(true)" title="Muat ulang matriks harian dari Supabase" class="bg-sky-600 hover:bg-sky-700 text-white font-semibold px-2.5 py-1.5 rounded-lg">
-              🔄 Refresh Matriks
+            <button onclick="loadMatriksTunggakanV7(true)" title="Muat ulang data rekap harian" class="bg-sky-600 hover:bg-sky-700 text-white font-semibold px-2.5 py-1.5 rounded-lg">
+              🔄 Muat Ulang
             </button>
             <button onclick="exportMatriksV7Excel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-2.5 py-1.5 rounded-lg">
-              📥 Excel Matriks
+              📥 Export Excel
             </button>
           </div>
         </div>
@@ -827,7 +827,7 @@
             <span class="legend-pill-v7" style="background:#1a73e8;color:#ffffff;">&ge; 100% (Biru)</span>
           </div>
           <div id="rtMatriksArea" class="rekap-v7-wrap">
-            <div class="py-8 text-center text-xs text-slate-400">Memuat matriks harian tunggakan...</div>
+            <div class="py-8 text-center text-xs text-slate-400">Memuat rekap harian tunggakan...</div>
           </div>
         </div>
       </div>
@@ -1473,7 +1473,7 @@
         <div class="bg-white rounded-xl p-4 shadow-sm border border-purple-200 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2.5">
             <div>
-              <h3 class="text-sm font-bold text-purple-950">3B. Pembagian Petugas Khusus IDPEL Tertentu (Override Koked PLN / Daya &le; 33.000 VA)</h3>
+              <h3 class="text-sm font-bold text-purple-950">3B. Pembagian Petugas Khusus IDPEL Tertentu (Koked PLN / Daya &le; 33.000 VA)</h3>
               <p class="text-xs text-slate-500">
                 Gunakan menu ini untuk IDPEL yang Koked-nya milik PLN (atau berbeda wilayah) tetapi karena dayanya &le; 33.000 VA menjadi tanggung jawab petugas tertentu. <strong>Prioritas tertinggi</strong>: tidak akan tertimpa saat upload Master Koked.
               </p>
@@ -1713,8 +1713,8 @@
     // =========================================================================
     // KONFIGURASI DEFAULT (OPSIONAL: ISI DI SINI JIKA DI-HOST DI GITHUB PAGES)
     // =========================================================================
-    const DEFAULT_SUPABASE_URL = "https://xfwvbzrprfawzfoffxgl.supabase.co";
-    const DEFAULT_SUPABASE_KEY = "sb_publishable_NrranrfiPqnLs3j6Jp_cYg_tOb0AH29";
+    const DEFAULT_SUPABASE_URL = "";
+    const DEFAULT_SUPABASE_KEY = "";
     const ADMIN_PIN = "123123";        // PIN Operator: hanya Menu 3 (Upload) & 3B (Pengecualian IDPEL)
     const SUPER_ADMIN_PIN = "998877";  // PIN Khusus Super Admin: akses penuh (Menu 1, 2A, 2B, 3, 3B, 4, 5)
     const PAGE_SIZE = 50;
@@ -6008,14 +6008,14 @@
       const area = document.getElementById("rtMatriksArea");
       if (!area) return;
       if (!state.url || !state.key) {
-        area.innerHTML = `<div class="py-6 text-center text-xs text-slate-400">Hubungkan Supabase terlebih dahulu untuk memuat Matriks Harian.</div>`;
+        area.innerHTML = `<div class="py-6 text-center text-xs text-slate-400">Hubungkan Supabase terlebih dahulu untuk memuat Rekap Harian.</div>`;
         return;
       }
 
       const lbrMode = state.rekapTunggakanLembar || "2";
       const hari = Number(document.getElementById("selHariPantauan").value) || 1;
       if (lbrMode === "1" && !isLbr1Active(hari)) {
-        area.innerHTML = `<div class="py-6 text-center text-xs text-amber-800 bg-amber-50 rounded-lg border border-amber-200">Tunggakan <strong>Lembar 1</strong> otomatis aktif mulai <strong>Tgl 21</strong>. Klik tombol <strong>Preview Posisi Tgl 21</strong> di atas jika ingin melihat matriksnya.</div>`;
+        area.innerHTML = `<div class="py-6 text-center text-xs text-amber-800 bg-amber-50 rounded-lg border border-amber-200">Tunggakan <strong>Lembar 1</strong> otomatis aktif mulai <strong>Tgl 21</strong>. Klik <strong>Preview Posisi Tgl 21</strong> di atas jika ingin melihat rekapnya.</div>`;
         return;
       }
 
@@ -6024,7 +6024,7 @@
         return;
       }
 
-      area.innerHTML = `<div class="py-8 text-center text-xs text-slate-500"><span class="spinner mr-2 align-middle"></span> Menghitung Matriks Harian di server Supabase...</div>`;
+      area.innerHTML = `<div class="py-8 text-center text-xs text-slate-500"><span class="spinner mr-2 align-middle"></span> Memuat rekap harian...</div>`;
       try {
         const pLembar = lbrMode === "all" ? 0 : parseInt(lbrMode, 10);
         const data = await sbRpc("rpc_matriks_tunggakan_harian", { p_lembar: pLembar });
@@ -6049,10 +6049,10 @@
           state.matriksRpcMissing = true;
           area.innerHTML = `<div class="p-4 text-xs bg-amber-50 border border-amber-300 rounded-lg text-amber-950 text-left space-y-1">
             <div class="font-bold">⚠️ Fungsi SQL <code>rpc_matriks_tunggakan_harian</code> belum dipasang di Supabase.</div>
-            <div>Jalankan skrip SQL <strong>Matriks Harian Tunggakan</strong> satu kali di menu <strong>SQL Editor</strong> Supabase, lalu klik tombol <strong>🔄 Refresh Matriks</strong>.</div>
+            <div>Jalankan skrip SQL <strong>Rekap Harian Tunggakan</strong> satu kali di menu <strong>SQL Editor</strong> Supabase, lalu klik <strong>🔄 Muat Ulang</strong>.</div>
           </div>`;
         } else {
-          area.innerHTML = `<div class="p-4 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg">Gagal memuat matriks: ${escHtml(msg)}</div>`;
+          area.innerHTML = `<div class="p-4 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg">Gagal memuat rekap harian: ${escHtml(msg)}</div>`;
         }
       }
     }
@@ -6123,7 +6123,7 @@
       const lbrMode = state.rekapTunggakanLembar || "2";
       const hariPantauan = Number(document.getElementById("selHariPantauan").value) || 1;
       if (lbrMode === "1" && !isLbr1Active(hariPantauan)) {
-        area.innerHTML = `<div class="py-6 text-center text-xs text-amber-800 bg-amber-50 rounded-lg border border-amber-200">Tunggakan <strong>Lembar 1</strong> otomatis aktif mulai <strong>Tgl 21</strong>. Klik <strong>Preview Posisi Tgl 21</strong> untuk mengintip matriksnya.</div>`;
+        area.innerHTML = `<div class="py-6 text-center text-xs text-amber-800 bg-amber-50 rounded-lg border border-amber-200">Tunggakan <strong>Lembar 1</strong> otomatis aktif mulai <strong>Tgl 21</strong>. Klik <strong>Preview Posisi Tgl 21</strong> untuk melihat rekapnya.</div>`;
         return;
       }
 
@@ -6137,7 +6137,7 @@
       const fltSpv = document.getElementById("rtMatriksSpv").value;
       const lvlLbl = effLevel === "spv" ? "Per Unit / SPV" : (effLevel === "koordinator" ? "Per Koordinator" : "Per Petugas");
       document.getElementById("rtMatriksTitle").textContent =
-        `Matriks Harian ${lbrLbl} – ${lvlLbl}${fltSpv ? " (" + fltSpv + ")" : " (5 Unit)"}`;
+        `Rekap Harian ${lbrLbl} – ${lvlLbl}${fltSpv ? " (" + fltSpv + ")" : " (5 Unit)"}`;
 
       if (list.length === 0) {
         area.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">Tidak ada data tunggakan pada filter & lembar ini.</div>`;
@@ -6297,12 +6297,12 @@
 
     function exportMatriksV7Excel() {
       const tbl = document.getElementById("tblMatriksV7");
-      if (!tbl) { showToast("Belum ada tabel matriks untuk diexport."); return; }
+      if (!tbl) { showToast("Belum ada data rekap harian untuk diexport."); return; }
       const lbrMode = state.rekapTunggakanLembar || "2";
       const spv = (document.getElementById("rtMatriksSpv").value || "5Unit").replace(/\s+/g, "_");
       const wb = XLSX.utils.table_to_book(tbl, { sheet: "Matriks_Lbr_" + lbrMode });
       XLSX.writeFile(wb, `Matriks_Tunggakan_Lbr${lbrMode}_${spv}_${state.parameter.periode || "bulan"}.xlsx`);
-      showToast("Excel Matriks Harian berhasil diunduh.");
+      showToast("File Excel Rekap Harian berhasil diunduh.");
     }
 
     // COPY / SHARE GAMBAR MATRIKS REKAP FULL 1 HALAMAN (UTUH TANPA TERPOTONG SCROLL)
@@ -6312,9 +6312,12 @@
     let timerHintFullscreen = null;
 
     async function copyGambarMatriksV7() {
-      const tblOrig = document.getElementById("tblMatriksV7");
+      const isRingkasanOnly = state.rekapTunggakanView === "ringkasan";
+      const tblOrig = isRingkasanOnly
+        ? document.getElementById("panelRtRingkasanWrap")
+        : document.getElementById("tblMatriksV7");
       if (!tblOrig) {
-        showToast("Matriks Harian belum termuat. Pastikan mode Matriks aktif & data tersedia.", 3500);
+        showToast("Tabel rekap belum tampil. Pastikan data sudah dimuat.", 3500);
         return;
       }
       if (typeof html2canvas !== "function") {
@@ -6351,20 +6354,28 @@
           `<div style="display:inline-block;margin-top:4px;padding:3px 14px;background:#ffffff;border:1px solid #cbd5e1;border-radius:20px;font-size:11.5px;color:#475569;font-weight:600;">Periode: ${escHtml(state.parameter.periode || "-")} &bull; Pantauan Tgl ${escHtml(hari)} &bull; Dicetak: ${escHtml(nowStr)} WIB</div>`;
         wrapper.appendChild(hdr);
 
-        const legOrig = document.getElementById("rtMatriksLegend");
-        if (legOrig) {
-          wrapper.appendChild(legOrig.cloneNode(true));
+        if (!isRingkasanOnly) {
+          const legOrig = document.getElementById("rtMatriksLegend");
+          if (legOrig) wrapper.appendChild(legOrig.cloneNode(true));
         }
 
         const tblClone = tblOrig.cloneNode(true);
-        tblClone.querySelectorAll(".freeze-col-v7, thead").forEach(el => {
+        tblClone.classList.remove("hidden");
+        tblClone.querySelectorAll(".freeze-col-v7, thead, .sticky-th th").forEach(el => {
           el.style.position = "static";
           el.style.boxShadow = "none";
         });
+        tblClone.querySelectorAll(".max-h-\[60vh\], .rekap-v7-wrap, .table-wrap").forEach(el => {
+          el.style.maxHeight = "none";
+          el.style.overflow = "visible";
+        });
+        if (isRingkasanOnly) {
+          tblClone.querySelectorAll("button, input, select").forEach(el => { el.style.display = "none"; });
+        }
         wrapper.appendChild(tblClone);
         document.body.appendChild(wrapper);
 
-        const naturalW = Math.max(tblClone.scrollWidth + 44, 1180);
+        const naturalW = isRingkasanOnly ? 1120 : Math.max(tblClone.scrollWidth + 44, 1180);
         wrapper.style.width = naturalW + "px";
         await new Promise(r => setTimeout(r, 60));
 
@@ -6507,3 +6518,4 @@
   </script>
 </body>
 </html>
+
