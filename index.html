@@ -1383,8 +1383,8 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <!-- Upload 1: Saldo Awal -->
             <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50 space-y-2">
-              <div class="font-bold text-xs text-slate-800 uppercase">A. Upload Saldo Awal (Semua Pelanggan)</div>
-              <p class="text-[11px] text-slate-500">Kolom: <code>UNIT, IDPEL, KOKED, TARIF, DAYA, NAMA, ALAMAT, TAGIHAN</code>. Tambahkan kolom <strong>UNIT</strong> (misal <code>52405</code>) di file atau isi di kotak bawah. Setelah upload selesai, sistem <strong>otomatis menyinkronkan petugas</strong> dari Master Petugas yang sudah tersimpan di database.</p>
+              <div class="font-bold text-xs text-slate-800 uppercase">A. Upload Saldo Awal / Lengkapi Koked &amp; Daya</div>
+              <p class="text-[11px] text-slate-500">Kolom: <code>UNIT, IDPEL, KOKED/KDDK, TARIF, DAYA, NAMA, ALAMAT, TAGIHAN</code>. Jika pelunasan harian sudah berjalan dan Anda hanya ingin melengkapi kolom <code>KOKED/KDDK</code> atau <code>DAYA</code> yang kosong, gunakan tombol <strong>Update Koked / Daya Saja</strong> (tidak mereset status lunas).</p>
               <div class="flex flex-wrap items-center gap-2 text-xs">
                 <label class="font-semibold text-slate-700">Kode Unit (jika belum ada di file):</label>
                 <input id="inpAwalUnit" type="text" placeholder="Misal: 52405" class="w-32 border border-indigo-300 rounded px-2 py-1 mono font-bold bg-white uppercase" />
@@ -1394,7 +1394,10 @@
                 <label><input type="radio" name="awalDefLunas" value="0" checked /> Default Belum Lunas</label>
                 <label><input type="radio" name="awalDefLunas" value="1" /> Default Lunas dulu</label>
               </div>
-              <button onclick="uploadSaldoAwalWeb()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Upload Saldo Awal</button>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="uploadSaldoAwalWeb()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Upload Saldo Awal</button>
+                <button onclick="updateKokedDayaWeb()" title="Mengisi/memperbarui KOKED, DAYA, TARIF, NAMA, ALAMAT tanpa mereset pelunasan atau tagihan" class="bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Update Koked / Daya Saja</button>
+              </div>
             </div>
 
             <!-- Upload 2: Saldo Tunggakan Lbr 2 & 3+ -->
@@ -1716,7 +1719,7 @@
     const DEFAULT_SUPABASE_URL = "https://xfwvbzrprfawzfoffxgl.supabase.co";
     const DEFAULT_SUPABASE_KEY = "sb_publishable_NrranrfiPqnLs3j6Jp_cYg_tOb0AH29";
     const ADMIN_PIN = "123123";        // PIN Operator: hanya Menu 3 (Upload) & 3B (Pengecualian IDPEL)
-    const SUPER_ADMIN_PIN = "987987";  // PIN Khusus Super Admin: akses penuh (Menu 1, 2A, 2B, 3, 3B, 4, 5)
+    const SUPER_ADMIN_PIN = "998877";  // PIN Khusus Super Admin: akses penuh (Menu 1, 2A, 2B, 3, 3B, 4, 5)
     const PAGE_SIZE = 50;
     const KENDALA_OPTIONS = [
       "BONGKAR",
@@ -3746,7 +3749,7 @@
     function detectHeaderRowIndex(matrix) {
       const maxScan = Math.min(matrix.length, 35);
       const idTokens = ["idpel", "id_pel", "idpelanggan", "id pelanggan"];
-      const kokedTokens = ["koked", "rbm", "koderbm", "kode_rbm"];
+      const kokedTokens = ["koked", "kddk", "kodekedudukan", "kode_kedudukan", "kdbaca", "kd_baca", "rbm", "koderbm", "kode_rbm"];
       const otherTokens = ["tgltransaksi", "tgl_transaksi", "rptagihan", "rptag", "tagihan", "petugas", "koordinator", "supervisor", "spv", "lembar", "daya", "tarif", "trf"];
 
       let bestIdx = 0;
@@ -3860,7 +3863,7 @@
         const kTag = findColKey(rows[0], ["tagihan", "rptag", "rp_tag", "saldo_awal"]);
         if (!kId || !kTag) throw new Error("Kolom wajib IDPEL atau TAGIHAN tidak ditemukan.");
 
-        const kKoked = findColKey(rows[0], ["koked", "rbm"]);
+        const kKoked = findColKey(rows[0], ["koked", "kddk", "kode_kedudukan", "kodekedudukan", "kd_baca", "kdbaca", "rbm", "kode_rbm"]);
         const kTarif = findColKey(rows[0], ["tarif", "trf"]);
         const kDaya = findColKey(rows[0], ["daya", "va"]);
         const kNama = findColKey(rows[0], ["nama", "pelanggan"]);
@@ -3915,11 +3918,7 @@
         try {
           synced = await sbRpc("rpc_sinkron_petugas", { p_mode: "koked", p_auto_pln_33k: autoPln33k });
         } catch (eSync) {
-          try {
-            synced = await sbRpc("rpc_sinkron_petugas", { p_mode: "koked" });
-          } catch (eSync2) {
-            adminLog("Info: Sinkronisasi otomatis petugas dilewati (" + eSync2.message + ")");
-          }
+          adminLog("Info: Sinkronisasi otomatis petugas dilewati (" + eSync.message + ")");
         }
         setAdminProg(96, "Menghitung ulang rekap dashboard...");
         await sbRpc("refresh_rekap_dashboard");
@@ -3930,6 +3929,78 @@
       } catch (err) {
         adminLog("ERROR Saldo Awal: " + err.message);
         alert("Gagal: " + err.message);
+      }
+    }
+
+    // 1B. UPDATE KOKED / DAYA / PROFIL PELANGGAN SAJA (TANPA RESET STATUS LUNAS / TAGIHAN)
+    async function updateKokedDayaWeb() {
+      try {
+        const { rows } = await readSheetFile("fileSaldoAwal");
+        if (rows.length === 0) throw new Error("File kosong.");
+
+        const kId = findColKey(rows[0], ["idpel", "id_pel", "id pelanggan"]);
+        if (!kId) throw new Error("Kolom wajib IDPEL tidak ditemukan di file.");
+
+        const kKoked = findColKey(rows[0], ["koked", "kddk", "kode_kedudukan", "kodekedudukan", "kd_baca", "kdbaca", "rbm", "kode_rbm"]);
+        const kDaya = findColKey(rows[0], ["daya", "va"]);
+        const kTarif = findColKey(rows[0], ["tarif", "trf"]);
+        const kNama = findColKey(rows[0], ["nama", "pelanggan"]);
+        const kAlamat = findColKey(rows[0], ["alamat", "alm"]);
+        const kUnit = findColKey(rows[0], ["unit", "unitup", "kode_unit", "kd_unit", "ulp"]);
+        const defUnit = cleanIdStr(document.getElementById("inpAwalUnit").value).toUpperCase();
+
+        if (!kKoked && !kDaya && !kTarif && !kNama && !kAlamat && !kUnit && !defUnit) {
+          throw new Error("Tidak ditemukan kolom KOKED/KDDK, DAYA, TARIF, NAMA, atau ALAMAT yang akan diperbarui.");
+        }
+        adminLog(`Kolom terdeteksi -> Koked: "${kKoked || "-"}", Daya: "${kDaya || "-"}", Tarif: "${kTarif || "-"}", Unit: "${kUnit || defUnit || "-"}"`);
+
+        const mapDedup = new Map();
+        for (const r of rows) {
+          const idpel = cleanIdStr(r[kId]);
+          if (!idpel || !/\d{6,}/.test(idpel)) continue;
+          const rowUnit = (kUnit ? cleanIdStr(r[kUnit]).toUpperCase() : "") || defUnit;
+          mapDedup.set(idpel, {
+            idpel,
+            unit: rowUnit,
+            koked: kKoked ? cleanIdStr(r[kKoked]).toUpperCase() : "",
+            tarif: kTarif ? String(r[kTarif] || "").trim().toUpperCase() : "",
+            daya: kDaya ? cleanInt(r[kDaya], 0) : 0,
+            nama: kNama ? String(r[kNama] || "").trim() : "",
+            alamat: kAlamat ? String(r[kAlamat] || "").trim() : ""
+          });
+        }
+
+        const cleanRows = Array.from(mapDedup.values());
+        if (cleanRows.length === 0) throw new Error("Tidak ada baris IDPEL valid.");
+
+        let updated = 0;
+        const batchSize = 2000;
+        for (let i = 0; i < cleanRows.length; i += batchSize) {
+          const cnt = await sbRpc("rpc_update_koked_daya", { p_data: cleanRows.slice(i, i + batchSize) });
+          updated += Number(cnt) || 0;
+          const done = Math.min(i + batchSize, cleanRows.length);
+          setAdminProg((done / cleanRows.length) * 80, `Update Koked/Daya: ${fmtNum(done)}/${fmtNum(cleanRows.length)}`);
+        }
+
+        setAdminProg(85, "Menyinkronkan petugas berdasarkan Koked...");
+        const autoPln33k = document.getElementById("chkAutoPln33k").checked;
+        let synced = 0;
+        try {
+          synced = await sbRpc("rpc_sinkron_petugas", { p_mode: "koked", p_auto_pln_33k: autoPln33k });
+        } catch (eSync) {
+          adminLog("Info sinkronisasi: " + eSync.message);
+        }
+
+        setAdminProg(95, "Menghitung ulang rekap dashboard...");
+        await sbRpc("refresh_rekap_dashboard");
+        setAdminProg(100, "Selesai!");
+        adminLog(`SUKSES update Koked/Daya: ${fmtNum(updated)} pelanggan diperbarui (tanpa reset lunas), ${fmtNum(synced)} tersinkron ke petugas.`);
+        await reloadAllData();
+        showToast(`Update Koked/Daya selesai (${fmtNum(updated)} pelanggan, ${fmtNum(synced)} tersinkron)!`, 4500);
+      } catch (err) {
+        setAdminProg(0, "Error.");
+        adminLog("ERROR Update Koked/Daya: " + err.message);
+        alert("Gagal update Koked/Daya: " + err.message);
       }
     }
 
@@ -3948,7 +4019,7 @@
         }
 
         const kUnit = findColKey(rows[0], ["unit", "unitup", "kode_unit", "kd_unit", "ulp"]);
-        const kKoked = findColKey(rows[0], ["koked", "rbm"]);
+        const kKoked = findColKey(rows[0], ["koked", "kddk", "kode_kedudukan", "kodekedudukan", "kd_baca", "kdbaca", "rbm", "kode_rbm"]);
         const kTarif = findColKey(rows[0], ["tarif", "trf"]);
         const kDaya = findColKey(rows[0], ["daya", "va"]);
         const kNama = findColKey(rows[0], ["nama", "pelanggan"]);
@@ -4040,7 +4111,7 @@
         const { rows } = await readSheetFile("filePetugas");
         if (rows.length === 0) throw new Error("File kosong.");
         const kUnit = findColKey(rows[0], ["unit", "unitup", "kode_unit", "kd_unit", "ulp"]);
-        const kKoked = findColKey(rows[0], ["koked", "rbm", "kode_rbm"]);
+        const kKoked = findColKey(rows[0], ["koked", "kddk", "kode_kedudukan", "kodekedudukan", "rbm", "kode_rbm"]);
         const kPtg = findColKey(rows[0], ["petugas", "pelaksana", "cater"]);
         const kKoor = findColKey(rows[0], ["koordinator", "koord"]);
         const kSpv = findColKey(rows[0], ["spv", "supervisor"]);
@@ -4081,11 +4152,7 @@
         setAdminProg(65, "Menyinkronkan ke seluruh pelanggan...");
         const autoPln33k = document.getElementById("chkAutoPln33k").checked;
         let synced = 0;
-        try {
-          synced = await sbRpc("rpc_sinkron_petugas", { p_mode: "koked", p_auto_pln_33k: autoPln33k });
-        } catch (eFallback) {
-          synced = await sbRpc("rpc_sinkron_petugas", { p_mode: "koked" });
-        }
+        synced = await sbRpc("rpc_sinkron_petugas", { p_mode: "koked", p_auto_pln_33k: autoPln33k });
         setAdminProg(90, "Menghitung ulang rekap dashboard...");
         await sbRpc("refresh_rekap_dashboard");
         setAdminProg(100, "Selesai!");
@@ -4104,11 +4171,7 @@
         setAdminProg(35, "Menyinkronkan data pelanggan dari Master Petugas di database...");
         const autoPln33k = document.getElementById("chkAutoPln33k").checked;
         let synced = 0;
-        try {
-          synced = await sbRpc("rpc_sinkron_petugas", { p_mode: "koked", p_auto_pln_33k: autoPln33k });
-        } catch (eFallback) {
-          synced = await sbRpc("rpc_sinkron_petugas", { p_mode: "koked" });
-        }
+        synced = await sbRpc("rpc_sinkron_petugas", { p_mode: "koked", p_auto_pln_33k: autoPln33k });
         setAdminProg(80, "Menghitung ulang rekap dashboard...");
         await sbRpc("refresh_rekap_dashboard");
         setAdminProg(100, "Selesai!");
@@ -6518,4 +6581,5 @@
   </script>
 </body>
 </html>
+
 
