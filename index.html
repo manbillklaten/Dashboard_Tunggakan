@@ -123,6 +123,7 @@
             <span id="hdrPeriode" class="bg-slate-800 px-2 py-0.5 rounded border border-slate-700">Periode: -</span>
             <span id="hdrModeBadge" class="bg-indigo-900/80 text-indigo-200 px-2 py-0.5 rounded border border-indigo-700">Mode: 1 Bulan (3 Fase)</span>
             <span id="hdrConnBadge" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700">Status: Belum terhubung</span>
+            <span id="hdrCutoffBadge" class="px-2 py-0.5 rounded bg-emerald-900/70 text-emerald-200 border border-emerald-700 hidden">Cut-off: s.d. Tgl -</span>
             <span id="hdrUpdated" class="hidden sm:inline text-slate-400"></span>
           </div>
         </div>
@@ -382,8 +383,8 @@
                 <th class="px-2 py-2.5 text-center w-10">Rank</th>
                 <th class="px-2 py-2.5">Unit / SPV &amp; Update Terakhir</th>
                 <th class="px-2 py-2.5 text-right">Saldo Awal</th>
-                <th class="px-2 py-2.5 text-right">Target Dikerjakan</th>
-                <th class="px-2 py-2.5 text-right bg-indigo-900">Target / Hari</th>
+                <th id="thSpvTarget" class="px-2 py-2.5 text-right">Target Dikerjakan</th>
+                <th id="thSpvTargetHari" class="px-2 py-2.5 text-right bg-indigo-900">Target / Hari</th>
                 <th class="px-2 py-2.5 text-right">Realisasi Valid</th>
                 <th class="px-2 py-2.5 text-right">Capai</th>
                 <th class="px-2 py-2.5 text-center">Status</th>
@@ -859,8 +860,8 @@
                 <th class="px-3 py-2.5">Unit / SPV</th>
                 <th class="px-3 py-2.5">Koordinator</th>
                 <th class="px-3 py-2.5 text-right">Target Akhir</th>
-                <th class="px-3 py-2.5 text-right">Target Dikerjakan</th>
-                <th class="px-3 py-2.5 text-right bg-indigo-900">Target / Hari</th>
+                <th id="thKoorTarget" class="px-3 py-2.5 text-right">Target Dikerjakan</th>
+                <th id="thKoorTargetHari" class="px-3 py-2.5 text-right bg-indigo-900">Target / Hari</th>
                 <th class="px-3 py-2.5 text-right">Realisasi Valid</th>
                 <th class="px-3 py-2.5 text-right">Pencapaian</th>
                 <th class="px-3 py-2.5 text-center">Status</th>
@@ -909,8 +910,8 @@
                 <th class="px-3 py-2.5">SPV</th>
                 <th class="px-3 py-2.5">Koord</th>
                 <th class="px-3 py-2.5">Petugas</th>
-                <th class="px-3 py-2.5 text-right">Target Dikerjakan</th>
-                <th class="px-3 py-2.5 text-right bg-indigo-900">Target / Hari</th>
+                <th id="thPtgTarget" class="px-3 py-2.5 text-right">Target Dikerjakan</th>
+                <th id="thPtgTargetHari" class="px-3 py-2.5 text-right bg-indigo-900">Target / Hari</th>
                 <th class="px-3 py-2.5 text-right">Realisasi Valid</th>
                 <th class="px-3 py-2.5 text-right">Pencapaian</th>
                 <th class="px-3 py-2.5 text-center">Status</th>
@@ -1788,6 +1789,10 @@
       unitTargets: {}, // map: spv -> { spv, target_sisa_tgl20, target_sisa_akhir, target_lbr_tgl20, target_lbr_akhir, porsi_10h_persen, last_pelunasan_at, last_pelunasan_hari, last_pelunasan_count, last_pelunasan_file }
       unitTargetTableReady: true,
       rekapRows: [],
+      rekapRawFallback: [],
+      rekapByDayCache: {}, // hari -> normalized rekapRows[]
+      rekapCutoffRpcReady: true,
+      activeRekapHari: null,
       detailPage: 1,
       detailTotal: 0,
       detailLastRows: [],
@@ -2033,6 +2038,8 @@
       badge.textContent = "Memuat...";
 
       state.matriksCache = {};
+      state.rekapByDayCache = {};
+      state.activeRekapHari = null;
       try {
         const [pRes, thRes, rRes] = await Promise.all([
           sbFetch("/rest/v1/master_parameter?id=eq.1&select=*"),
@@ -2070,14 +2077,8 @@
           const maxHari = Math.max(...thRes.data.map(x => Number(x.hari_ke) || 0));
           state.mode = maxHari > 10 ? "bulanan31" : "operasi10";
         }
-        state.rekapRows = (rRes.data || []).map(r => {
-          const unitClean = String(r.unit || "").trim() || "TANPA UNIT";
-          const rawSpv = String(r.spv || "").trim() || "TANPA SPV";
-          const displaySpv = (rawSpv === "TANPA SPV" && unitClean !== "TANPA UNIT")
-            ? `TANPA SPV (${unitClean})`
-            : rawSpv;
-          return { ...r, unit: unitClean, raw_spv: rawSpv, spv: displaySpv };
-        });
+        state.rekapRawFallback = normalizeRekapRows(rRes.data || []);
+        state.rekapRows = state.rekapRawFallback;
 
         buildHariDropdown();
 
@@ -2093,8 +2094,8 @@
         badge.textContent = "Terhubung";
         badge.className = "px-2 py-0.5 rounded bg-emerald-900/70 text-emerald-200 border border-emerald-700";
 
-        if (state.rekapRows.length > 0 && state.rekapRows[0].updated_at) {
-          document.getElementById("hdrUpdated").textContent = "Rekap: " + fmtDateTime(state.rekapRows[0].updated_at);
+        if (state.rekapRawFallback.length > 0 && state.rekapRawFallback[0].updated_at) {
+          document.getElementById("hdrUpdated").textContent = "Rekap: " + fmtDateTime(state.rekapRawFallback[0].updated_at);
         }
 
         // Isi form parameter admin
@@ -2106,14 +2107,97 @@
         document.getElementById("prmKuning").value = state.parameter.ambang_kuning ?? 0.8;
         toggleAdminModeFields();
 
-        populateFilterOptions();
-        renderAdminUnitTargetsTable();
-        renderAllRekap();
+        await loadRekapForHari(hp, true);
       } catch (err) {
         badge.textContent = "Gagal Koneksi";
         badge.className = "px-2 py-0.5 rounded bg-rose-900/70 text-rose-200 border border-rose-700";
         showToast("Gagal memuat data: " + err.message, 4500);
       }
+    }
+
+    function normalizeRekapRows(rawList) {
+      return (rawList || []).map(r => {
+        const unitClean = String(r.unit || "").trim() || "TANPA UNIT";
+        const rawSpv = String(r.spv || "").trim() || "TANPA SPV";
+        const displaySpv = (rawSpv === "TANPA SPV" && unitClean !== "TANPA UNIT")
+          ? `TANPA SPV (${unitClean})`
+          : rawSpv;
+        return { ...r, unit: unitClean, raw_spv: rawSpv, spv: displaySpv };
+      });
+    }
+
+    let _rekapHariReqSeq = 0;
+    async function loadRekapForHari(hari, forceRefresh = false) {
+      const h = Math.max(1, Math.min(31, Number(hari) || 1));
+      const cutBadge = document.getElementById("hdrCutoffBadge");
+      const prefix = state.mode === "bulanan31" ? "Tgl" : "H-";
+
+      if (!state.url || !state.key) {
+        populateFilterOptions();
+        renderAdminUnitTargetsTable();
+        renderAllRekap();
+        return;
+      }
+
+      if (!forceRefresh && state.rekapByDayCache[h]) {
+        state.rekapRows = state.rekapByDayCache[h];
+        state.activeRekapHari = h;
+        if (cutBadge) {
+          cutBadge.classList.remove("hidden");
+          cutBadge.className = "px-2 py-0.5 rounded bg-emerald-900/70 text-emerald-200 border border-emerald-700";
+          cutBadge.textContent = `Cut-off: s.d. ${prefix} ${h}`;
+        }
+        populateFilterOptions();
+        renderAdminUnitTargetsTable();
+        renderAllRekap();
+        return;
+      }
+
+      const reqId = ++_rekapHariReqSeq;
+      if (cutBadge) {
+        cutBadge.classList.remove("hidden");
+        cutBadge.className = "px-2 py-0.5 rounded bg-sky-900/70 text-sky-200 border border-sky-700";
+        cutBadge.textContent = `Memuat s.d. ${prefix} ${h}...`;
+      }
+
+      try {
+        const data = await sbRpc("rpc_rekap_dashboard_sd_hari", { p_max_hari: h });
+        if (reqId !== _rekapHariReqSeq) return; // Abaikan respons lama jika user cepat ganti tanggal
+        const normalized = normalizeRekapRows(data || []);
+        state.rekapCutoffRpcReady = true;
+        state.rekapByDayCache[h] = normalized;
+        state.rekapRows = normalized;
+        state.activeRekapHari = h;
+        if (cutBadge) {
+          cutBadge.classList.remove("hidden");
+          cutBadge.className = "px-2 py-0.5 rounded bg-emerald-900/70 text-emerald-200 border border-emerald-700";
+          cutBadge.textContent = `Cut-off: s.d. ${prefix} ${h}`;
+        }
+      } catch (err) {
+        if (reqId !== _rekapHariReqSeq) return;
+        const msg = String(err.message || "");
+        state.rekapRows = state.rekapRawFallback;
+        state.activeRekapHari = null;
+        if (msg.includes("rpc_rekap_dashboard_sd_hari") || msg.includes("404") || msg.includes("PGRST202")) {
+          state.rekapCutoffRpcReady = false;
+          if (cutBadge) {
+            cutBadge.classList.remove("hidden");
+            cutBadge.className = "px-2 py-0.5 rounded bg-amber-900/70 text-amber-200 border border-amber-700";
+            cutBadge.textContent = "Cut-off tgl: Pasang SQL v23";
+          }
+        } else {
+          if (cutBadge) {
+            cutBadge.classList.remove("hidden");
+            cutBadge.className = "px-2 py-0.5 rounded bg-rose-900/70 text-rose-200 border border-rose-700";
+            cutBadge.textContent = "Cut-off gagal (pakai total)";
+          }
+          showToast("Gagal memuat cut-off tanggal: " + msg, 3800);
+        }
+      }
+
+      populateFilterOptions();
+      renderAdminUnitTargetsTable();
+      renderAllRekap();
     }
 
     // =========================================================================
@@ -2386,7 +2470,21 @@
         ? sumTargetHarianRencana
         : (gapAll > 0 ? (gapAll / sisaHariAktif) : 0);
 
-      document.getElementById("kpiTargetLabel").textContent = "Target Dikerjakan (" + (curAcuan === "tgl20" ? "s.d. Tgl 20" : curAcuan === "akhir" ? "Akhir Bln" : curAcuan === "tgl10" ? "10 Hari I" : "Porsi Harian") + ")";
+      const targetShortLbl = curAcuan === "tgl20" ? "s.d. Tgl 20" : (curAcuan === "akhir" ? "Akhir Bln" : (curAcuan === "tgl10" ? "Tgl 1–10" : "Porsi Harian"));
+      const thTargetText = `Target (${targetShortLbl})`;
+      const thTargetHariText = curAcuan === "harian"
+        ? "Target Harian"
+        : (sisaHariAktif === 1 ? "Sisa Hari Ini (1 Hr)" : `Target / Hari (${sisaHariAktif} Hr)`);
+      ["thSpvTarget", "thKoorTarget", "thPtgTarget"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = thTargetText;
+      });
+      ["thSpvTargetHari", "thKoorTargetHari", "thPtgTargetHari"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = thTargetHariText;
+      });
+
+      document.getElementById("kpiTargetLabel").textContent = "Target Dikerjakan (" + targetShortLbl + ")";
       document.getElementById("kpiTargetKumulatif").textContent = fmtRp(sumTargetKumHari);
       document.getElementById("kpiPorsiHari").textContent = acuanLabels[curAcuan] || "-";
       document.getElementById("kpiGapTarget").textContent = gapAll > 0 ? ("Kurang: " + fmtRp(gapAll)) : "Target Tercapai!";
@@ -2679,7 +2777,10 @@
           <td class="px-3 py-2 font-bold text-sky-800 underline decoration-sky-300">${escHtml(k.koordinator)}</td>
           <td class="px-3 py-2 text-right mono">${fmtRp(k.target_total)}</td>
           <td class="px-3 py-2 text-right mono">${fmtRp(k.target_kum)}</td>
-          <td class="px-3 py-2 text-right mono font-bold text-indigo-900 bg-indigo-50/40">${fmtRp(k.target_per_hari)}</td>
+          <td class="px-3 py-2 text-right bg-indigo-50/40">
+            <div class="mono font-bold text-indigo-900">${fmtRp(k.target_per_hari)}</div>
+            <div class="text-[10px] ${k.gap > 0 ? 'text-indigo-700' : 'text-emerald-700 font-semibold'}">${state.acuanTarget === 'harian' ? 'rencana/hr' : (k.gap <= 0 ? 'tercapai' : (getSisaHariForAcuan(Number(document.getElementById('selHariPantauan').value)||1, state.acuanTarget||'tgl20') === 1 ? 'sisa hari ini' : getSisaHariForAcuan(Number(document.getElementById('selHariPantauan').value)||1, state.acuanTarget||'tgl20') + ' hr lagi'))}</div>
+          </td>
           <td class="px-3 py-2 text-right mono font-semibold text-emerald-700">${fmtRp(k.total_realisasi)}</td>
           <td class="px-3 py-2 text-right font-extrabold">${fmtPct(k.pencapaian)}</td>
           <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${k.status.cls}">${k.status.label}</span></td>
@@ -2719,7 +2820,10 @@
           <td class="px-3 py-2 text-slate-700">${escHtml(p.koordinator)}</td>
           <td class="px-3 py-2 font-bold text-sky-800 underline decoration-sky-300">${escHtml(p.petugas)}</td>
           <td class="px-3 py-2 text-right mono">${fmtRp(p.target_kum)}</td>
-          <td class="px-3 py-2 text-right mono font-bold text-indigo-900 bg-indigo-50/40">${fmtRp(p.target_per_hari)}</td>
+          <td class="px-3 py-2 text-right bg-indigo-50/40">
+            <div class="mono font-bold text-indigo-900">${fmtRp(p.target_per_hari)}</div>
+            <div class="text-[10px] ${p.gap > 0 ? 'text-indigo-700' : 'text-emerald-700 font-semibold'}">${state.acuanTarget === 'harian' ? 'rencana/hr' : (p.gap <= 0 ? 'tercapai' : (getSisaHariForAcuan(Number(document.getElementById('selHariPantauan').value)||1, state.acuanTarget||'tgl20') === 1 ? 'sisa hari ini' : 'kurang ' + fmtRp(p.gap)))}</div>
+          </td>
           <td class="px-3 py-2 text-right mono font-semibold text-emerald-700">${fmtRp(p.total_realisasi)}</td>
           <td class="px-3 py-2 text-right font-extrabold">${fmtPct(p.pencapaian)}</td>
           <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${p.status.cls}">${p.status.label}</span></td>
@@ -3072,14 +3176,20 @@
       const dayaFlt = document.getElementById("detDaya").value;
       const q = document.getElementById("detSearch").value.trim();
 
-      const parts = ["select=unit,idpel,koked,tarif,daya,nama,alamat,tagihan,rp_tunggakan,lembar,petugas,koordinator,spv,pembayaran,koreksi,status_lunas"];
+      const parts = ["select=unit,idpel,koked,tarif,daya,nama,alamat,tagihan,rp_tunggakan,lembar,petugas,koordinator,spv,pembayaran,koreksi,hari_ke,status_lunas"];
       const andClauses = [];
       pushTextOrEmptyFilter(parts, andClauses, "unit", unit, "TANPA UNIT");
       pushTextOrEmptyFilter(parts, andClauses, "spv", spv, "TANPA SPV");
       pushTextOrEmptyFilter(parts, andClauses, "koordinator", koor, "TANPA KOORD");
       pushTextOrEmptyFilter(parts, andClauses, "petugas", ptg, "TANPA PETUGAS");
 
-      if (st !== "") parts.push(`status_lunas=eq.${encodeURIComponent(st)}`);
+      const hariCutoffDet = Number(document.getElementById("selHariPantauan").value) || 31;
+      if (st === "0") {
+        andClauses.push(`or(status_lunas.eq.0,hari_ke.gt.${hariCutoffDet})`);
+      } else if (st === "1") {
+        parts.push("status_lunas=eq.1");
+        andClauses.push(`or(hari_ke.is.null,hari_ke.lte.${hariCutoffDet})`);
+      }
       if (lbr === "1") { parts.push("lembar=lte.1"); parts.push("tagihan=gt.0"); }
       else if (lbr === "2") parts.push("lembar=eq.2");
       else if (lbr === "3") parts.push("lembar=gte.3");
@@ -3379,8 +3489,11 @@
         const lbr1OnDet = isLbr1Active(hariAktifDet);
         tbody.innerHTML = data.map(r => {
           const curKendalaRec = kendalaMap[r.idpel] || null;
-          const real = (Number(r.pembayaran) || 0) + (Number(r.koreksi) || 0);
-          const lunas = Number(r.status_lunas) === 1;
+          const hariBayar = Number(r.hari_ke) || 0;
+          const isLunasDb = Number(r.status_lunas) === 1;
+          const lunas = isLunasDb && hariBayar <= hariAktifDet;
+          const lunasSetelah = isLunasDb && hariBayar > hariAktifDet;
+          const real = (hariBayar <= hariAktifDet) ? ((Number(r.pembayaran) || 0) + (Number(r.koreksi) || 0)) : 0;
           const rawLbr = Number(r.lembar) || 0;
           const effLbr = lunas ? 0 : (rawLbr >= 2 ? rawLbr : (lbr1OnDet && Number(r.tagihan) > 0 ? 1 : 0));
           const lbrBadge = effLbr >= 3 ? "bg-rose-100 text-rose-800" : (effLbr === 2 ? "bg-orange-100 text-orange-800" : (effLbr === 1 ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-500"));
@@ -3410,6 +3523,7 @@
               <td class="px-3 py-2 text-right mono text-emerald-700">${fmtRp(real)}</td>
               <td class="px-3 py-2 text-center">
                 <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${lunas ? 'badge-hijau' : 'badge-merah'}">${lunas ? 'LUNAS' : 'BELUM'}</span>
+                ${lunas && hariBayar > 0 ? `<div class="text-[9px] text-emerald-700 font-semibold mt-0.5">Tgl ${hariBayar}</div>` : (lunasSetelah ? `<div class="text-[9px] text-sky-700 font-semibold mt-0.5">Lunas Tgl ${hariBayar}</div>` : '')}
               </td>
               <td class="px-2 py-2 whitespace-nowrap">
                 ${buildKendalaSelectHtml(r.idpel, r.petugas || '', curKendalaRec)}
@@ -4611,7 +4725,7 @@
       const st = document.getElementById("rbStatus").value;
       const lbr = document.getElementById("rbLembar").value;
 
-      const parts = ["select=unit,idpel,koked,tarif,daya,nama,alamat,tagihan,rp_tunggakan,lembar,petugas,koordinator,spv,pembayaran,koreksi,status_lunas"];
+      const parts = ["select=unit,idpel,koked,tarif,daya,nama,alamat,tagihan,rp_tunggakan,lembar,petugas,koordinator,spv,pembayaran,koreksi,hari_ke,status_lunas"];
       if (minRp > 0) parts.push(`tagihan=gte.${minRp}`);
       if (minDaya > 0) parts.push(`daya=gte.${minDaya}`);
       if (maxDaya > 0) parts.push(`daya=lte.${maxDaya}`);
@@ -4619,8 +4733,14 @@
       const rbAndClauses = [];
       pushTextOrEmptyFilter(parts, rbAndClauses, "unit", unit, "TANPA UNIT");
       pushTextOrEmptyFilter(parts, rbAndClauses, "spv", spv, "TANPA SPV");
+      const hariCutoffRb = Number(document.getElementById("selHariPantauan").value) || 31;
+      if (st === "0") {
+        rbAndClauses.push(`or(status_lunas.eq.0,hari_ke.gt.${hariCutoffRb})`);
+      } else if (st === "1") {
+        parts.push("status_lunas=eq.1");
+        rbAndClauses.push(`or(hari_ke.is.null,hari_ke.lte.${hariCutoffRb})`);
+      }
       if (rbAndClauses.length > 0) parts.push(`and=(${rbAndClauses.join(",")})`);
-      if (st === "0" || st === "1") parts.push(`status_lunas=eq.${st}`);
       if (lbr === "1") { parts.push("lembar=lte.1"); parts.push("tagihan=gt.0"); }
       else if (lbr === "2") parts.push("lembar=eq.2");
       else if (lbr === "3") parts.push("lembar=gte.3");
@@ -4736,8 +4856,11 @@
         const lbr1OnRb = isLbr1Active(hariAktifRb);
         tbodyDet.innerHTML = data.map(r => {
           const curKendalaRec = kendalaMap[r.idpel] || null;
-          const real = (Number(r.pembayaran) || 0) + (Number(r.koreksi) || 0);
-          const lunas = Number(r.status_lunas) === 1;
+          const hariBayar = Number(r.hari_ke) || 0;
+          const isLunasDb = Number(r.status_lunas) === 1;
+          const lunas = isLunasDb && hariBayar <= hariAktifRb;
+          const lunasSetelah = isLunasDb && hariBayar > hariAktifRb;
+          const real = (hariBayar <= hariAktifRb) ? ((Number(r.pembayaran) || 0) + (Number(r.koreksi) || 0)) : 0;
           const dayaBadge = Number(r.daya) > 33000 ? "text-rose-700 font-bold" : "text-slate-700";
           const rawLbr = Number(r.lembar) || 0;
           const effLbr = lunas ? 0 : (rawLbr >= 2 ? rawLbr : (lbr1OnRb && Number(r.tagihan) > 0 ? 1 : 0));
@@ -4768,6 +4891,7 @@
               <td class="px-3 py-2 text-right mono text-emerald-700">${fmtRp(real)}</td>
               <td class="px-3 py-2 text-center">
                 <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${lunas ? 'badge-hijau' : 'badge-merah'}">${lunas ? 'LUNAS' : 'BELUM'}</span>
+                ${lunas && hariBayar > 0 ? `<div class="text-[9px] text-emerald-700 font-semibold mt-0.5">Tgl ${hariBayar}</div>` : (lunasSetelah ? `<div class="text-[9px] text-sky-700 font-semibold mt-0.5">Lunas Tgl ${hariBayar}</div>` : '')}
               </td>
               <td class="px-2 py-2 whitespace-nowrap">
                 ${buildKendalaSelectHtml(r.idpel, r.petugas || '', curKendalaRec)}
@@ -5718,12 +5842,13 @@
       renderRekapTunggakan();
     }
 
-    function previewTgl21FromTunggakan() {
+    async function previewTgl21FromTunggakan() {
       const selHari = document.getElementById("selHariPantauan");
       if (state.mode === "bulanan31") {
         selHari.value = "21";
-        renderAllRekap();
-        showToast("Menampilkan preview posisi Tanggal 21 (Tunggakan Lembar 1 aktif).", 3200);
+        await loadRekapForHari(21, false);
+        loadMatriksTunggakanV7(false);
+        showToast("Menampilkan posisi Tanggal 21 (Tunggakan Lembar 1 aktif).", 3200);
       }
     }
 
@@ -6082,17 +6207,28 @@
         return;
       }
 
-      if (!forceRefresh && state.matriksCache[lbrMode]) {
+      const matKey = `${lbrMode}_${hari}`;
+      if (!forceRefresh && state.matriksCache[matKey]) {
         renderMatriksTunggakanV7();
         return;
       }
 
-      area.innerHTML = `<div class="py-8 text-center text-xs text-slate-500"><span class="spinner mr-2 align-middle"></span> Memuat rekap harian...</div>`;
+      area.innerHTML = `<div class="py-8 text-center text-xs text-slate-500"><span class="spinner mr-2 align-middle"></span> Memuat rekap harian (s.d. Tgl ${hari})...</div>`;
       try {
         const pLembar = lbrMode === "all" ? 0 : parseInt(lbrMode, 10);
-        const data = await sbRpc("rpc_matriks_tunggakan_harian", { p_lembar: pLembar });
+        let data;
+        try {
+          data = await sbRpc("rpc_matriks_tunggakan_harian", { p_lembar: pLembar, p_max_hari: hari });
+        } catch (err2Arg) {
+          const msg2 = String(err2Arg.message || "");
+          if (msg2.includes("404") || msg2.includes("PGRST202")) {
+            data = await sbRpc("rpc_matriks_tunggakan_harian", { p_lembar: pLembar });
+          } else {
+            throw err2Arg;
+          }
+        }
         state.matriksRpcMissing = false;
-        state.matriksCache[lbrMode] = (data || []).map(r => {
+        state.matriksCache[matKey] = (data || []).map(r => {
           const unitClean = String(r.unit || "").trim() || "TANPA UNIT";
           const rawSpv = String(r.spv || "").trim() || "TANPA SPV";
           const displaySpv = (rawSpv === "TANPA SPV" && unitClean !== "TANPA UNIT") ? `TANPA SPV (${unitClean})` : rawSpv;
@@ -6122,7 +6258,9 @@
 
     function buildMatriksAggregatedRowsV7() {
       const lbrMode = state.rekapTunggakanLembar || "2";
-      const rawRows = (state.matriksCache[lbrMode] || []).filter(r => !isPlnRow(r));
+      const hariPantauan = Number(document.getElementById("selHariPantauan").value) || 1;
+      const matKey = `${lbrMode}_${hariPantauan}`;
+      const rawRows = (state.matriksCache[matKey] || []).filter(r => !isPlnRow(r));
       const fltSpv = document.getElementById("rtMatriksSpv").value;
       const fltKoor = document.getElementById("rtFltKoor").value;
       const levelSel = document.getElementById("rtMatriksLevel").value;
@@ -6190,7 +6328,8 @@
         return;
       }
 
-      if (!state.matriksCache[lbrMode]) {
+      const matKey = `${lbrMode}_${hariPantauan}`;
+      if (!state.matriksCache[matKey]) {
         if (!state.matriksRpcMissing) loadMatriksTunggakanV7(false);
         return;
       }
@@ -6200,7 +6339,7 @@
       const fltSpv = document.getElementById("rtMatriksSpv").value;
       const lvlLbl = effLevel === "spv" ? "Per Unit / SPV" : (effLevel === "koordinator" ? "Per Koordinator" : "Per Petugas");
       document.getElementById("rtMatriksTitle").textContent =
-        `Rekap Harian ${lbrLbl} – ${lvlLbl}${fltSpv ? " (" + fltSpv + ")" : " (5 Unit)"}`;
+        `Rekap Harian ${lbrLbl} – ${lvlLbl}${fltSpv ? " (" + fltSpv + ")" : " (5 Unit)"} (s.d. Tgl ${hariPantauan})`;
 
       if (list.length === 0) {
         area.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">Tidak ada data tunggakan pada filter & lembar ini.</div>`;
@@ -6562,15 +6701,21 @@
     // =========================================================================
     // INIT
     // =========================================================================
-    document.getElementById("selHariPantauan").addEventListener("change", () => {
+    document.getElementById("selHariPantauan").addEventListener("change", async () => {
       const h = Number(document.getElementById("selHariPantauan").value) || 1;
       if (!state.acuanManual && state.mode === "bulanan31") {
         state.acuanTarget = h > 20 ? "akhir" : "tgl20";
         document.getElementById("selAcuanTarget").value = state.acuanTarget;
       }
-      renderAllRekap();
+      await loadRekapForHari(h, false);
       if (!document.getElementById("sec-tunggakan").classList.contains("hidden")) {
         loadMatriksTunggakanV7(false);
+      }
+      if (!document.getElementById("sec-detail").classList.contains("hidden")) {
+        loadDetailPage(1);
+      }
+      if (!document.getElementById("sec-rpbesar").classList.contains("hidden")) {
+        loadRupiahBesar(1);
       }
     });
 
@@ -6581,5 +6726,4 @@
   </script>
 </body>
 </html>
-
 
