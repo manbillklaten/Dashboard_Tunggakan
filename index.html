@@ -1440,7 +1440,7 @@
               </div>
             </div>
 
-            <!-- Upload 4: Pelunasan Harian (Deteksi Unit & Tanggal Otomatis) -->
+            <!-- Upload 4: Pelunasan Harian (Deteksi Unit & Tanggal Otomatis) + Batalkan Pelunasan -->
             <div class="border border-emerald-300 rounded-xl p-3.5 bg-emerald-50/70 space-y-2.5">
               <div class="font-bold text-xs text-emerald-950 uppercase">D. Update Pelunasan &amp; Koreksi Harian (Otomatis Unit &amp; Tanggal)</div>
               <p class="text-[11px] text-slate-600">
@@ -1456,6 +1456,53 @@
                 <button onclick="uploadPelunasanWeb()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-4 py-1.5 rounded-lg shadow-sm">
                   Upload Pelunasan
                 </button>
+              </div>
+
+              <!-- BATALKAN PELUNASAN (PER IDPEL / PER TANGGAL & UNIT) -->
+              <div class="mt-3 pt-3 border-t border-rose-200 bg-white/90 rounded-lg p-3 border space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-1">
+                  <span class="font-bold text-[11px] text-rose-800 uppercase">⚠️ Batalkan Pelunasan (Jika Salah Upload / Batal Bayar)</span>
+                  <div class="flex items-center gap-1 text-[11px]">
+                    <button type="button" id="btnModeBatalIdpel" onclick="setModeBatalPelunasan('idpel')" class="px-2 py-0.5 rounded font-bold bg-rose-700 text-white">Per IDPEL</button>
+                    <button type="button" id="btnModeBatalTgl" onclick="setModeBatalPelunasan('tanggal')" class="px-2 py-0.5 rounded font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Per Tanggal</button>
+                  </div>
+                </div>
+
+                <!-- Mode A: Copy-Paste Daftar IDPEL -->
+                <div id="boxBatalByIdpel" class="space-y-1.5">
+                  <textarea id="txtBatalIdpel" rows="2" placeholder="Paste 1 atau banyak IDPEL yang ingin dibatalkan status lunasnya (pisahkan baris/spasi/koma)..." class="w-full border border-rose-200 rounded-lg px-2.5 py-1.5 text-xs mono bg-white focus:outline-none focus:ring-1 focus:ring-rose-500"></textarea>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] text-slate-500">Status lunas, pembayaran, koreksi &amp; tgl bayar direset ke 0.</span>
+                    <button type="button" onclick="prosesBatalPelunasanIdpel()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-sm shrink-0">
+                      Batalkan IDPEL
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Mode B: Batal 1 Tanggal Penuh (Opsional Per Unit) -->
+                <div id="boxBatalByTgl" class="hidden space-y-2 text-xs">
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Tanggal Lunas (1–31)</label>
+                      <input id="inpBatalTgl" type="number" min="1" max="31" value="20" class="w-full border border-rose-200 rounded px-2 py-1 text-xs mono font-bold bg-white" />
+                    </div>
+                    <div>
+                      <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Filter Unit (Opsional)</label>
+                      <select id="selBatalUnit" class="w-full border border-rose-200 rounded px-2 py-1 text-xs bg-white font-semibold">
+                        <option value="">Semua Unit</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div id="infoCekBatalTgl" class="hidden text-[11px] font-semibold px-2.5 py-1.5 rounded bg-amber-50 border border-amber-200 text-amber-900"></div>
+                  <div class="flex flex-wrap items-center justify-end gap-2">
+                    <button type="button" onclick="cekBatalPelunasanTanggal()" class="bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-lg">
+                      Cek Jumlah
+                    </button>
+                    <button type="button" onclick="prosesBatalPelunasanTanggal()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-sm">
+                      Batalkan Tanggal Ini
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -2102,6 +2149,8 @@
         document.getElementById("prmMode").value = state.mode;
         document.getElementById("prmPeriode").value = state.parameter.periode || "";
         document.getElementById("prmHari").value = hp;
+        const inpBT = document.getElementById("inpBatalTgl");
+        if (inpBT) inpBT.value = hp;
         document.getElementById("prmSaldoAkhir").value = state.parameter.target_saldo_akhir || 0;
         document.getElementById("prmHijau").value = state.parameter.ambang_hijau ?? 1.0;
         document.getElementById("prmKuning").value = state.parameter.ambang_kuning ?? 0.8;
@@ -3052,6 +3101,7 @@
       fillSel("thFltSpv", spvsTarget, "Semua 5 Unit (Gabungan)");
 
       fillSel("detUnit", unitsAll, "Semua Unit");
+      fillSel("selBatalUnit", unitsAll.filter(u => u !== "TANPA UNIT"), "Semua Unit");
       fillSel("rbUnit", unitsAll, "All Unit");
       fillSel("detSpv", spvsRawAll, "Semua SPV");
       fillSel("rbSpv", spvsRawAll, "All SPV");
@@ -4506,6 +4556,190 @@
       } catch (err) {
         adminLog("ERROR Pelunasan: " + err.message);
         alert("Gagal: " + err.message);
+      }
+    }
+
+    // 4B. BATALKAN PELUNASAN (PER DAFTAR IDPEL ATAU PER TANGGAL & UNIT)
+    function setModeBatalPelunasan(mode) {
+      const isIdpel = mode !== "tanggal";
+      document.getElementById("boxBatalByIdpel").classList.toggle("hidden", !isIdpel);
+      document.getElementById("boxBatalByTgl").classList.toggle("hidden", isIdpel);
+      document.getElementById("btnModeBatalIdpel").className = isIdpel
+        ? "px-2 py-0.5 rounded font-bold bg-rose-700 text-white"
+        : "px-2 py-0.5 rounded font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200";
+      document.getElementById("btnModeBatalTgl").className = !isIdpel
+        ? "px-2 py-0.5 rounded font-bold bg-rose-700 text-white"
+        : "px-2 py-0.5 rounded font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200";
+    }
+
+    function ekstrakDaftarIdpelUnik(teks) {
+      const tokens = String(teks || "").split(/[\r\n\t,; ]+/).map(s => cleanIdStr(s)).filter(s => /^\d{8,}$/.test(s));
+      return [...new Set(tokens)];
+    }
+
+    async function prosesBatalPelunasanIdpel() {
+      try {
+        const raw = document.getElementById("txtBatalIdpel").value;
+        const idpels = ekstrakDaftarIdpelUnik(raw);
+        if (idpels.length === 0) {
+          alert("Paste minimal 1 nomor IDPEL yang valid (minimal 8 digit angka).");
+          return;
+        }
+        if (!confirm(`Yakin ingin MEMBATALKAN pelunasan untuk ${fmtNum(idpels.length)} IDPEL?\n\nStatus lunas, pembayaran, koreksi, dan tanggal bayar pelanggan tersebut akan dikembalikan menjadi BELUM LUNAS (0).`)) {
+          return;
+        }
+
+        let totalBatal = 0;
+        let useFallback = false;
+        const rpcBatch = 1000;
+        const restBatch = 100;
+
+        setAdminProg(10, `Membatalkan pelunasan ${fmtNum(idpels.length)} IDPEL...`);
+        adminLog(`Memulai pembatalan pelunasan untuk ${fmtNum(idpels.length)} IDPEL...`);
+
+        // Coba RPC dulu (lebih cepat & aman untuk ribuan IDPEL); otomatis fallback ke REST PATCH per 100 IDPEL jika SQL RPC belum dipasang
+        for (let i = 0; i < idpels.length; i += (useFallback ? restBatch : rpcBatch)) {
+          const stepSize = useFallback ? restBatch : rpcBatch;
+          const chunk = idpels.slice(i, i + stepSize);
+          if (!useFallback) {
+            try {
+              const cnt = await sbRpc("rpc_batal_pelunasan_idpel", { p_idpels: chunk });
+              totalBatal += Number(cnt) || 0;
+            } catch (errRpc) {
+              const msg = String(errRpc.message || "");
+              if (msg.includes("rpc_batal_pelunasan_idpel") || msg.includes("404") || msg.includes("PGRST202")) {
+                useFallback = true;
+                i -= rpcBatch; // ulangi dari indeks ini dengan mode REST chunk 100
+                continue;
+              }
+              throw errRpc;
+            }
+          } else {
+            const inExpr = chunk.map(x => `"${String(x).replace(/"/g, "")}"`).join(",");
+            const { data } = await sbFetch(`/rest/v1/data_tunggakan?idpel=in.(${encodeURIComponent(inExpr)})&select=idpel`, {
+              method: "PATCH",
+              headers: { "Prefer": "return=representation" },
+              body: JSON.stringify({ status_lunas: 0, pembayaran: 0, koreksi: 0, hari_ke: 0 })
+            });
+            totalBatal += Array.isArray(data) ? data.length : chunk.length;
+          }
+          const done = Math.min(i + stepSize, idpels.length);
+          setAdminProg(10 + (done / idpels.length) * 75, `Membatalkan pelunasan: ${fmtNum(done)} / ${fmtNum(idpels.length)} IDPEL`);
+        }
+
+        setAdminProg(90, "Menghitung ulang rekap dashboard...");
+        await sbRpc("refresh_rekap_dashboard");
+        setAdminProg(100, "Selesai!");
+        document.getElementById("txtBatalIdpel").value = "";
+        adminLog(`SUKSES batal pelunasan: ${fmtNum(totalBatal)} dari ${fmtNum(idpels.length)} IDPEL dikembalikan ke BELUM LUNAS.`);
+        await reloadAllData();
+        showToast(`Pembatalan selesai: ${fmtNum(totalBatal)} IDPEL dikembalikan ke BELUM LUNAS.`, 4200);
+      } catch (err) {
+        setAdminProg(0, "Error.");
+        adminLog("ERROR Batal Pelunasan IDPEL: " + err.message);
+        alert("Gagal membatalkan pelunasan: " + err.message);
+      }
+    }
+
+    async function hitungPelunasanByTanggal(tgl, unit) {
+      let qs = `select=idpel&status_lunas=eq.1&hari_ke=eq.${encodeURIComponent(tgl)}`;
+      if (unit) qs += `&unit=eq.${encodeURIComponent(unit)}`;
+      const { data, contentRange } = await sbFetch(`/rest/v1/data_tunggakan?${qs}`, {
+        headers: { "Range-Unit": "items", "Range": "0-0", "Prefer": "count=exact" }
+      });
+      if (contentRange && contentRange.includes("/")) {
+        const tStr = contentRange.split("/")[1];
+        if (tStr !== "*") return parseInt(tStr, 10) || 0;
+      }
+      return Array.isArray(data) ? data.length : 0;
+    }
+
+    async function cekBatalPelunasanTanggal() {
+      const tgl = parseInt(document.getElementById("inpBatalTgl").value, 10);
+      const unit = document.getElementById("selBatalUnit").value;
+      const infoEl = document.getElementById("infoCekBatalTgl");
+      if (!tgl || tgl < 1 || tgl > 31) {
+        alert("Masukkan Tanggal Lunas yang valid (1–31).");
+        return;
+      }
+      infoEl.classList.remove("hidden");
+      infoEl.textContent = "⏳ Menghitung jumlah pelanggan lunas...";
+      try {
+        const cnt = await hitungPelunasanByTanggal(tgl, unit);
+        const unitLbl = unit ? `Unit ${unit}` : "Semua Unit";
+        infoEl.textContent = cnt > 0
+          ? `Ditemukan ${fmtNum(cnt)} pelanggan berstatus LUNAS pada Tanggal ${tgl} (${unitLbl}).`
+          : `Tidak ada pelanggan berstatus LUNAS pada Tanggal ${tgl} (${unitLbl}).`;
+      } catch (err) {
+        infoEl.textContent = "Gagal mengecek jumlah: " + err.message;
+      }
+    }
+
+    async function prosesBatalPelunasanTanggal() {
+      try {
+        const tgl = parseInt(document.getElementById("inpBatalTgl").value, 10);
+        const unit = document.getElementById("selBatalUnit").value;
+        const infoEl = document.getElementById("infoCekBatalTgl");
+        if (!tgl || tgl < 1 || tgl > 31) {
+          alert("Masukkan Tanggal Lunas yang valid (1–31).");
+          return;
+        }
+
+        const unitLbl = unit ? `Unit ${unit}` : "SEMUA UNIT";
+        setAdminProg(15, `Mengecek jumlah pelunasan Tgl ${tgl} (${unitLbl})...`);
+        const jml = await hitungPelunasanByTanggal(tgl, unit);
+        infoEl.classList.remove("hidden");
+        infoEl.textContent = `Ditemukan ${fmtNum(jml)} pelanggan lunas pada Tanggal ${tgl} (${unitLbl}).`;
+
+        if (jml === 0) {
+          setAdminProg(0, "Siap.");
+          alert(`Tidak ada data pelunasan pada Tanggal ${tgl} (${unitLbl}) yang perlu dibatalkan.`);
+          return;
+        }
+
+        if (!confirm(`⚠️ KONFIRMASI PEMBATALAN MASSAL\n\nSebanyak ${fmtNum(jml)} pelanggan yang lunas pada Tanggal ${tgl} (${unitLbl}) akan dikembalikan menjadi BELUM LUNAS.\n\nLanjutkan?`)) {
+          setAdminProg(0, "Dibatalkan oleh pengguna.");
+          return;
+        }
+
+        setAdminProg(45, `Membatalkan ${fmtNum(jml)} pelunasan Tgl ${tgl} (${unitLbl})...`);
+        adminLog(`Membatalkan pelunasan Tanggal ${tgl} (${unitLbl}) sebanyak ${fmtNum(jml)} pelanggan...`);
+
+        let totalBatal = 0;
+        try {
+          const cnt = await sbRpc("rpc_batal_pelunasan_tanggal", {
+            p_hari: tgl,
+            p_unit: unit || ""
+          });
+          totalBatal = Number(cnt) || 0;
+        } catch (errRpc) {
+          const msg = String(errRpc.message || "");
+          if (msg.includes("rpc_batal_pelunasan_tanggal") || msg.includes("404") || msg.includes("PGRST202")) {
+            // Fallback REST PATCH langsung jika fungsi SQL belum dipasang
+            let qs = `status_lunas=eq.1&hari_ke=eq.${encodeURIComponent(tgl)}`;
+            if (unit) qs += `&unit=eq.${encodeURIComponent(unit)}`;
+            await sbFetch(`/rest/v1/data_tunggakan?${qs}`, {
+              method: "PATCH",
+              headers: { "Prefer": "return=minimal" },
+              body: JSON.stringify({ status_lunas: 0, pembayaran: 0, koreksi: 0, hari_ke: 0 })
+            });
+            totalBatal = jml;
+          } else {
+            throw errRpc;
+          }
+        }
+
+        setAdminProg(85, "Menghitung ulang rekap dashboard...");
+        await sbRpc("refresh_rekap_dashboard");
+        setAdminProg(100, "Selesai!");
+        infoEl.textContent = `✅ ${fmtNum(totalBatal)} pelanggan pada Tanggal ${tgl} (${unitLbl}) berhasil dibatalkan pelunasannya.`;
+        adminLog(`SUKSES batal pelunasan Tanggal ${tgl} (${unitLbl}): ${fmtNum(totalBatal)} pelanggan dikembalikan ke BELUM LUNAS.`);
+        await reloadAllData();
+        showToast(`Pembatalan Tanggal ${tgl} (${unitLbl}) selesai: ${fmtNum(totalBatal)} pelanggan.`, 4500);
+      } catch (err) {
+        setAdminProg(0, "Error.");
+        adminLog("ERROR Batal Pelunasan Tanggal: " + err.message);
+        alert("Gagal membatalkan pelunasan tanggal: " + err.message);
       }
     }
 
